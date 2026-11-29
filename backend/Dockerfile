@@ -6,7 +6,7 @@ WORKDIR /app
 
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
-    uv sync --locked --no-dev --no-install-project
+    UV_CONCURRENT_DOWNLOADS=4 uv sync --locked --no-dev --no-install-project
 
 COPY backend/app ./app
 COPY backend/alembic ./alembic
