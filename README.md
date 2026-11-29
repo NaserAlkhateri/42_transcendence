@@ -60,7 +60,7 @@ For a hosted instance, set `SIJIL_HOST` to the public DNS hostname, set `SIJIL_B
 - **MinIO:** private storage for entity licence and trade documents; **Celery + Redis:** background and notification jobs.
 - **FastAPI WebSockets + Redis pub/sub:** live notifications and timeline updates across all connected users.
 - **Docker Compose + Caddy:** single-command launch and HTTPS.
-- **VIN decoding:** an offline decoder (manufacturer and model year from the VIN itself), enriched from NHTSA vPIC when the internet is reachable.
+- **VIN decoding:** a local manufacturer and model-year estimate, with optional NHTSA vPIC enrichment for missing vehicle details. [VIN decoder API and configuration](backend/README.md#vin-decoding-ve-09)
 - Database tables/relations: `users`, `sessions`, `organizations`, `organization_members`, `organization_documents`, `vehicles`, `service_records`, `watchlists`, `notifications`, `api_keys`, `partner_watchlists`, `audit_events`. Field-level model details and the ERD are in `doc/ARCHITECTURE.md`.
 
 ## Team Information and Project Management
@@ -126,6 +126,8 @@ Not claiming: three-language i18n (English + Arabic only), GDPR minor (its confi
 ### Module notes
 Each module owner adds how their module is built and how to demonstrate it. API details are in [`backend/README.md`](backend/README.md).
 
+**VIN decoding (VE-09, Veronika):** look up `5UXWX7C50BA123456` to see a BMW estimate even without service records. With the vPIC service reachable, the page adds the X3 model and model year 2011. Set `VPIC_ENABLED=false` and recreate the API container to demonstrate the offline result. [VIN decoder API and configuration](backend/README.md#vin-decoding-ve-09)
+
 **File upload and management (VE-03, Veronika):** register a demo business and select a fictional PDF, JPEG or PNG licence document. Use the registration form to preview the file and submit it with visible upload progress. On the organisation page its entity admin can upload, preview and download. Sign in as `admin@sijil.demo`, open the business in Administration → Organisations, and preview or remove the document. The organisation page shows **Document removed** after removal. PDF preview shows the first page. Download the document to review every page. The archived [MinIO Community Edition](https://github.com/minio/minio) is pinned for this demo and isolated from the host; use a maintained private S3-compatible service for production.
 
 **Notification centre (VE-05, Veronika):** open **Notifications** after the VE-04 demo and choose **Unread**, **Mark as read**, **Mark as unread** or **Mark all as read**. A second session for the same user updates without a refresh. To demonstrate creation, update and deletion outside the watchlist, add an existing account to an approved organisation, change its membership, and remove it. That account receives all three notices. See [the API guide](backend/README.md#notification-centre-ve-05) for event and recipient rules.
@@ -161,6 +163,9 @@ Each module owner adds how their module is built and how to demonstrate it. API 
 - [ ] Every claimed module demonstrated end-to-end; no incomplete module counted.
 
 ## Resources and AI use
+
+For VE-09, AI assisted with the offline decoder, optional vPIC integration, timeline details and tests.
+
 References: the official `ft_transcendence` subject v21.2; [FastAPI documentation](https://fastapi.tiangolo.com/); [SQLAlchemy](https://docs.sqlalchemy.org/); [Alembic](https://alembic.sqlalchemy.org/); [React](https://react.dev/); [Docker Compose](https://docs.docker.com/compose/); [Caddy](https://caddyserver.com/docs/); [NHTSA vPIC API](https://vpic.nhtsa.dot.gov/api/); ISO 3779 (VIN structure).
 
 For VE-02, AI assisted with drafting the Dockerfiles, Compose and Caddy configuration, the startup instructions, and the deployment checks. For VE-03, it assisted with the document API, storage integration, upload and preview UI, and verification. For VE-04, it assisted with wiring Redis, the authenticated WebSocket API, reconnect and refresh behaviour, and testing. For VE-05, it assisted with the notification API, recipient rules, inbox UI and tests. Record other AI use here as those changes are reviewed. Each contributor should be able to explain their implementation and checks during peer evaluation.

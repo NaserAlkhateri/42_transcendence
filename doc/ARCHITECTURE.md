@@ -118,7 +118,7 @@ The tree is the target layout. Directories owned by later cards are created by t
 - `organizations`: dealership/workshop identity and pending/approved/rejected review state.
 - `organization_members`: user-to-organisation membership, entity role and active status.
 - `organization_documents` (BU-03 target): organisation, document type, private object key, metadata, uploader and deletion audit fields. Only a platform admin may delete a document.
-- `vehicles`: normalized unique VIN and cached offline/optional vPIC decoded fields.
+- `vehicles`: normalised unique VIN and stored vehicle details. VE-09 computes offline estimates at lookup and caches optional vPIC results in API memory.
 - `service_records`: append-only event, odometer, work codes, flags and optional `corrects_record_id`. Nullable organisation/staff foreign keys use `ON DELETE SET NULL`; immutable name snapshots keep history readable.
 - `watchlists`: consumer-to-vehicle subscription and notification preference.
 - `notifications`: recipient, stable event type, JSON payload, read time and creation time.
@@ -208,7 +208,7 @@ Every non-2xx JSON response uses the same shape:
 | --- | --- | --- |
 | Health | `GET /health` | Public |
 | Auth/profile | `/api/v1/auth/*`, `/api/v1/me*` | Public/session as documented in OpenAPI |
-| Vehicles | `GET /api/v1/vehicles/{vin}/timeline`, `GET .../report.pdf` | Public, consumer-safe |
+| Vehicles | `GET /api/v1/vehicles/{vin}/timeline`, `GET .../decode`, `GET .../report.pdf` | Public, consumer-safe |
 | Records | `/api/v1/work-codes`, `/api/v1/organizations/{id}/records*` | Public codes; scoped entity writes/reads |
 | Organisations | `/api/v1/organizations*`, `/api/v1/organizations/{id}/members*` | Applicant or scoped entity admin |
 | Platform admin | `/api/v1/admin/users*`, `/api/v1/admin/organizations*`, `/api/v1/admin/api-keys*` | Platform admin only |

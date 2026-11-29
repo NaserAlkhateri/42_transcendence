@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.security import install_security
 from app.services.realtime import realtime
+from app.services.vin_decode import VinDecoder
 
 API_PREFIX = "/api/v1"
 
@@ -45,6 +46,7 @@ def create_app() -> FastAPI:
         openapi_url=f"{API_PREFIX}/openapi.json",
         lifespan=lifespan,
     )
+    app.state.vin_decoder = VinDecoder()
     install_error_handlers(app)
     install_security(app)
     app.include_router(health.router)

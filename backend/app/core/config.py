@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     minio_secure: bool = True
     minio_documents_bucket: str = "sijil-licence-documents"
     redis_url: str | None = None  # Local development can use one in-process relay when unset.
+    vpic_enabled: bool = True
 
 
 @lru_cache
