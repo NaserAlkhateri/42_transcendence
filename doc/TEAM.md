@@ -5,12 +5,12 @@ Timebox: **3 weeks maximum (15 working days)**. Team of four; everyone codes, te
 ## Required 42 roles
 Everyone is a **full-stack developer**: each member owns their features end to end (API + UI + tests) across all three weeks, on top of their 42 role.
 
-| Member | Team role | Feature ownership (end to end) |
-| --- | --- | --- |
-| **Agegnew Mersha** | Project Manager / Full-stack Developer | Vehicle history: schema, VIN timeline, service records + mileage flags, corrections, PDF, advanced search, import/export |
-| **Naser** | Product Owner / Full-stack Developer (Security) | Accounts and access: auth, users + roles, organizations, members/staff, partner API, security, policy pages |
-| **Veronika** | Technical Lead / Architect / Full-stack Developer (DevOps) | Platform: Docker/Caddy/HTTPS, licence document uploads, WebSocket live updates, notifications, VIN decoder, CI/backups |
-| **Hassan** | Full-stack Developer (Frontend) / QA Lead | UI foundation and experience: app shell, design system, EN/AR RTL, watchlist, admin review, entity dashboard, e2e/browser QA |
+| Member | 42 login | Team role | Feature ownership (end to end) |
+| --- | --- | --- | --- |
+| **Agegnew Mersha** | amersha | Project Manager / Full-stack Developer | Vehicle history: schema, VIN timeline, service records + mileage flags, corrections, PDF, advanced search, import/export |
+| **Naser Alkhateri** | nalkhate | Product Owner / Full-stack Developer (Security) | Accounts and access: auth, users + roles, organizations, members/staff, partner API, security, policy pages |
+| **Veronika Lyubickaya** | vlyubick | Technical Lead / Architect / Full-stack Developer (DevOps) | Platform: Docker/Caddy/HTTPS, licence document uploads, WebSocket live updates, notifications, VIN decoder, CI/backups |
+| **Hassan Eltahir** | haeltahi | Full-stack Developer (Frontend) / QA Lead | UI foundation and experience: app shell, design system, EN/AR RTL, watchlist, admin review, entity dashboard, e2e/browser QA |
 
 ## Trello card ownership
 ### Agegnew - Vehicle history + PM (36 pts)

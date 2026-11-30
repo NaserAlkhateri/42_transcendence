@@ -68,12 +68,14 @@ GitHub Actions runs backend and frontend checks, a clean Compose deployment and 
 ## Team Information and Project Management
 Every member is a full-stack developer and owns their features end to end (API + UI + tests) across all three weeks.
 
-| Member | Role | Planned work (end to end) |
-| --- | --- | --- |
-| Agegnew Mersha | PM + Full-stack Developer | Schema/ORM, VIN timeline, service records + mileage flags, corrections, PDF, advanced search, import/export, sprint coordination |
-| Naser | Product Owner + Full-stack Developer (Security) | Auth, users + roles, organizations, members/staff, partner API, security review, policy pages, acceptance |
-| Veronika | Technical Lead/Architect + Full-stack Developer (DevOps) | Architecture, Docker/Caddy/HTTPS, licence document uploads, WebSocket live updates, notifications, VIN decoder, CI/backups |
-| Hassan | Full-stack Developer (Frontend) + QA Lead | App shell, design system, English/Arabic RTL, watchlist, admin review, entity dashboard, e2e/browser QA |
+| Member | 42 login | Role | Planned work (end to end) |
+| --- | --- | --- | --- |
+| Agegnew Mersha | amersha | PM + Full-stack Developer | Schema/ORM, VIN timeline, service records + mileage flags, corrections, PDF, advanced search, import/export, sprint coordination |
+| Naser Alkhateri | nalkhate | Product Owner + Full-stack Developer (Security) | Auth, users + roles, organizations, members/staff, partner API, security review, policy pages, acceptance |
+| Veronika Lyubickaya | vlyubick | Technical Lead/Architect + Full-stack Developer (DevOps) | Architecture, Docker/Caddy/HTTPS, licence document uploads, WebSocket live updates, notifications, VIN decoder, CI/backups |
+| Hassan Eltahir | haeltahi | Full-stack Developer (Frontend) + QA Lead | App shell, design system, English/Arabic RTL, watchlist, admin review, entity dashboard, e2e/browser QA |
+
+**Git authors:** commits appear under these names. `agegnew` = Agegnew Mersha (amersha); `Naser Alkhateri` and `NaserAlkhateri` = Naser Alkhateri (nalkhate); `lyubichka` = Veronika Lyubickaya (vlyubick); `Hassan Eltahir` = Hassan Eltahir (haeltahi). Merge commits are made by whoever merged the pull request on GitHub.
 
 Work is tracked in Trello (Transcendence workspace): `Backlog -> To Do -> In Progress -> Review -> Done`. Daily check-ins, peer reviews and a weekly demo. Every module card carries a checklist copied from the subject; a module is claimed only when every item is ticked. See `doc/TEAM.md` for the 8 planned full-stack tasks per member, test ownership and week-by-week objectives. Record tools/chat channel details and **actual** contributions before final evaluation.
 
