@@ -75,8 +75,6 @@ Every member is a full-stack developer and owns their features end to end (API +
 | Veronika Lyubickaya | vlyubick | Technical Lead/Architect + Full-stack Developer (DevOps) | Architecture, Docker/Caddy/HTTPS, licence document uploads, WebSocket live updates, notifications, VIN decoder, CI/backups |
 | Hassan Eltahir | haeltahi | Full-stack Developer (Frontend) + QA Lead | App shell, design system, English/Arabic RTL, watchlist, admin review, entity dashboard, e2e/browser QA |
 
-**Git authors:** commits appear under these names. `agegnew` = Agegnew Mersha (amersha); `Naser Alkhateri` and `NaserAlkhateri` = Naser Alkhateri (nalkhate); `lyubichka` = Veronika Lyubickaya (vlyubick); `Hassan Eltahir` = Hassan Eltahir (haeltahi). Merge commits are made by whoever merged the pull request on GitHub.
-
 Work is tracked in Trello (Transcendence workspace): `Backlog -> To Do -> In Progress -> Review -> Done`. Daily check-ins, peer reviews and a weekly demo. Every module card carries a checklist copied from the subject; a module is claimed only when every item is ticked. See `doc/TEAM.md` for the 8 planned full-stack tasks per member, test ownership and week-by-week objectives. Record tools/chat channel details and **actual** contributions before final evaluation.
 
 ### Actual individual contributions
