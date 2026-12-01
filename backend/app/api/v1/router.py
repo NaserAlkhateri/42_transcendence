@@ -13,6 +13,7 @@ from app.api.v1 import (
     record_transfer,
     records,
     vehicles,
+    watchlist,
 )
 from app.auth.dependencies import verify_csrf
 
@@ -22,6 +23,7 @@ api_router.include_router(auth.router)
 api_router.include_router(auth.me_router)
 api_router.include_router(vehicles.router)
 api_router.include_router(notifications.router)
+api_router.include_router(watchlist.router)
 api_router.include_router(records.router)
 api_router.include_router(record_search.router)
 api_router.include_router(record_transfer.router)
