@@ -204,7 +204,9 @@ describe('vehicle timeline page', () => {
     open('/vehicles/JN8AY2NY4K9012345?category=repair')
 
     expect(await screen.findByRole('heading', { name: 'No records match these filters' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Log in to watch this VIN' })).toBeNull()
+    // Filtered-empty is not the same as "no history": the no-history wording must not appear.
+    // (Watch itself is offered in the header for any VIN since HA-04, history or not.)
+    expect(screen.queryByText(/No approved workshop has recorded a service/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 

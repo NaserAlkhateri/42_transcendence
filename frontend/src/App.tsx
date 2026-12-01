@@ -24,6 +24,7 @@ const OrganizationPage = lazy(() => import('./pages/organizations/OrganizationPa
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/LegalPages').then((m) => ({ default: m.PrivacyPolicyPage })))
 const TermsOfServicePage = lazy(() => import('./pages/legal/LegalPages').then((m) => ({ default: m.TermsOfServicePage })))
 const VehicleTimelinePage = lazy(() => import('./pages/VehicleTimelinePage').then((m) => ({ default: m.VehicleTimelinePage })))
+const WatchlistPage = lazy(() => import('./pages/WatchlistPage').then((m) => ({ default: m.WatchlistPage })))
 const NewRecordPage = lazy(() => import('./pages/workshop/NewRecordPage').then((m) => ({ default: m.NewRecordPage })))
 const CorrectRecordPage = lazy(() => import('./pages/workshop/CorrectRecordPage').then((m) => ({ default: m.CorrectRecordPage })))
 const ImportRecordsPage = lazy(() => import('./pages/workshop/ImportRecordsPage').then((m) => ({ default: m.ImportRecordsPage })))
@@ -62,6 +63,7 @@ function AppRoutes() {
             <Route index element={<HomePage />} />
             <Route path="design-system" element={<Lazy><DesignSystemPage /></Lazy>} />
             <Route path="vehicles/:vin" element={<Lazy><VehicleTimelinePage /></Lazy>} />
+            <Route path="watchlist" element={<Lazy><RequireAuth><WatchlistPage /></RequireAuth></Lazy>} />
             <Route path="login" element={<Lazy><RequireGuest><LoginPage /></RequireGuest></Lazy>} />
             <Route path="signup" element={<Lazy><RequireGuest><SignupPage /></RequireGuest></Lazy>} />
             <Route path="profile" element={<Lazy><RequireAuth>{user ? <ProfilePage user={user} /> : null}</RequireAuth></Lazy>} />

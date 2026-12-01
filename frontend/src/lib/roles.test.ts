@@ -115,3 +115,12 @@ describe('organisation links in the navigation', () => {
     expect(labels(user('consumer', true))).toEqual(['Profile'])
   })
 })
+
+describe('watchlist in the navigation', () => {
+  it('is offered to every signed-in role, but not before a temporary password is changed', () => {
+    for (const role of ['consumer', 'entity_admin', 'entity_staff', 'platform_admin'] as const) {
+      expect(navItemsFor(user(role))).toContainEqual({ to: '/watchlist', label: 'Watchlist' })
+    }
+    expect(navItemsFor(user('consumer', true)).map((item) => item.to)).not.toContain('/watchlist')
+  })
+})

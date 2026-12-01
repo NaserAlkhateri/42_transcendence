@@ -35,6 +35,24 @@ The service stores notices in the same PostgreSQL transaction as the triggering 
 
 Set `TEST_REDIS_URL` to a disposable Redis instance to include the cross-subscriber fan-out integration check in `pytest`.
 
+## Watchlist (HA-04)
+
+Any signed-in account (temporary password changed) can watch VINs. Every route is scoped to the caller, and the path takes the VIN, not a watch id.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/me/watchlist` | Own watched VINs, newest first: vehicle facts, `record_count`, `latest_service_date`, `new_record_count` (records added since the watch started) and `notifications_enabled` |
+| GET | `/api/v1/me/watchlist/{vin}` | `{vin, watching, notifications_enabled}`. Answers 200 whether or not the VIN is watched |
+| POST | `/api/v1/me/watchlist` | Watch `{"vin": ...}`, including a VIN with no history yet. Alerts start on |
+| PATCH | `/api/v1/me/watchlist/{vin}` | `{"notifications_enabled": true \| false}` switches alerts for that VIN. It stays on the list |
+| DELETE | `/api/v1/me/watchlist/{vin}` | Stop watching (204) |
+
+- The server validates and normalizes the VIN (case, spaces, dashes, Arabic digits) on every route. Bad input gets 422 `invalid_vin`.
+- Watching an unrecorded VIN creates an empty `vehicles` row (in a savepoint, so a concurrent first record cannot break the request). The timeline still answers `vehicle: null` until a record exists. Unwatching keeps the row.
+- Errors: 409 `already_watching`, 409 `watch_limit_reached` (100 VINs per account), 404 `not_watching` (also for another user's watch), 401 when signed out, 403 `csrf_failed` without the CSRF header.
+- Alerts use the VE-05 pipeline: records, corrections and imports store a `record.added` notice for each watcher whose `notifications_enabled` is true, in the same transaction. This router only edits the `watchlists` rows that pipeline reads.
+- UI: the Watch button on `/vehicles/{vin}` (guests are sent to log in and brought back) and the `/watchlist` page (add a VIN, switch alerts, unwatch). The page refetches when a `notification.created` event arrives.
+
 ## Authentication (NA-01)
 
 - Email/password with Argon2id hashes. Signup always creates a `consumer`.
