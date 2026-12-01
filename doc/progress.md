@@ -1,6 +1,6 @@
 # Sijil - Progress
 
-Last updated: 2026-11-27 (VE-01 to VE-05 merged, PR #25; AG-06 advanced search and AG-07 import/export merged; NA-03 to NA-07 merged).
+Last updated: 2026-12-01 (HA-04 watchlist, HA-05 admin review and HA-06 entity dashboard merged; VE-08 CI merged, PR #27).
 
 Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 
@@ -8,6 +8,8 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 - **Week 1 is done for Agegnew, Naser and Hassan.** AG-01, AG-02, NA-01, NA-02, HA-01 and HA-02 are merged on `main` and verified in Chromium against the real backend and seed data.
 - **Veronika joined on 2026-11-19 and took over Burhan's cards.** They kept their numbers and were renamed from `BU-` to `VE-` (VE-01 to VE-06, VE-08, VE-09).
 - **VE-01 to VE-05 are done and merged** (Veronika's PRs #20 to #24, merged to `main` together in PR #25 on 2026-11-27). They add the architecture and WebSocket contract, the single-command HTTPS start with Docker Compose and Caddy, private licence document uploads, WebSocket live updates over Redis and the notification centre. All File upload, Real-time and Notification checklist items are ticked; the modules still need a peer review and Naser's PO sign-off.
+- **HA-04, HA-05 and HA-06 are done and merged** (Hassan's PRs #30 to #32, merged to `main` together on 2026-12-01). They add the consumer watchlist with per-VIN alerts, the platform-admin flagged-readings queue, corrections trail and audit log, and the entity dashboard with per-staff activity. None of them needs a migration. The modules still need a peer review and Naser's PO sign-off.
+- **VE-08 is merged** (PR #27): CI runs the backend, frontend and deployment checks on every PR. On 2026-12-01 `npm audit` began failing on new react-router and cross-spawn advisories; the lockfile was bumped to fixed versions.
 - **Week 2 is done for Agegnew:** AG-03 record submission, AG-04 corrections and AG-05 bilingual PDF report are merged and verified in Chromium against the real backend.
 - **Week 3 is done for Agegnew:** AG-06 advanced search and AG-07 CSV/JSON import and export were built on the `agegnew` branch and go to `main` on 2026-11-19, tested and verified in Chromium against the real backend. All Advanced search items (filters, sorting, pagination) and all Data export/import items (multiple formats, import with validation, bulk operations) are ticked. AG-08 (PM) is done: the README contributions, module notes and this log are up to date. The modules still need a peer review and Naser's PO sign-off.
 - **NA-03 organizations is merged** (registration, admin review, create/edit/delete). Licence documents are shown on the review screen since VE-03.
@@ -15,7 +17,7 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 - **NA-06 security hardening is merged** (PR #17; the card is still in Review on Trello). It adds login, signup and password throttling, a new session after a password change, the last-platform-admin lock, platform-admin password resets, security headers, a 1 MB body limit and a cross-organization access test matrix. The full list, and what Caddy (VE-02), uploads (VE-03) and WebSockets (VE-04) must add, is in [`SECURITY.md`](SECURITY.md).
 - **NA-05 partner API is merged**: six key-authenticated endpoints at `/api/partner/v1` (vehicle summary and history, watchlist GET/POST/PUT/DELETE), admin-issued and revocable keys, per-key rate limiting with 429, and partner docs (`doc/PARTNER_API.md`, `/api/partner/v1/docs`). All eight Public API checklist items are ticked; it still needs a peer review and Naser's PO sign-off.
 - **NA-04 members and staff accounts is merged**: entity admins add and remove members, create staff accounts with a temporary password, and assign entity roles. With NA-03 + NA-04, all four Organization-system checklist items are ticked; the module still needs a peer review and Naser's PO sign-off.
-- On `main` (with NA-03): backend 172 tests, frontend 119 tests, lint and build clean. With NA-04: backend 186, frontend 125. With NA-05: backend 209, frontend 130. With NA-06: backend 229, frontend 136. With NA-07: frontend 146. With AG-06 + AG-07: backend 518, frontend 261. With VE-01 to VE-05: backend 531, frontend 265.
+- On `main` (with NA-03): backend 172 tests, frontend 119 tests, lint and build clean. With NA-04: backend 186, frontend 125. With NA-05: backend 209, frontend 130. With NA-06: backend 229, frontend 136. With NA-07: frontend 146. With AG-06 + AG-07: backend 518, frontend 261. With VE-01 to VE-05: backend 531, frontend 265. With HA-04 to HA-06: backend 654, frontend 315.
 - **Module points earned so far: 0.** Checklists are ticked for Frameworks (HA-01 + AG-01), ORM (AG-01), Advanced permissions (NA-02) and Custom design system (HA-02); each still needs Naser's PO sign-off.
 
 ## Card status
@@ -23,16 +25,20 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 | Card | Owner | Status | Notes |
 | --- | --- | --- | --- |
 | AG-01 Backend bootstrap, schema, migrations, seed | Agegnew | Done | |
-| AG-02 VIN lookup and timeline | Agegnew | Done | API + `/vehicles/:vin` page. The Watch button is disabled for signed-in users until HA-04. |
+| AG-02 VIN lookup and timeline | Agegnew | Done | API + `/vehicles/:vin` page. The Watch button works for signed-in users since HA-04. |
 | NA-01 Signup, login, logout, profile | Naser | Done | Follow-ups for NA-06 are on the Trello card |
 | NA-02 Users, roles, role-based views | Naser | Done | Turning a consumer into entity staff needs memberships (NA-04) |
 | HA-01 Frontend bootstrap and app shell | Hassan | Done | |
 | HA-02 Custom design system | Hassan | Done | Follow-ups for HA-08 are on the Trello card |
+| HA-04 Watchlist | Hassan | Done | PR #30. `/api/v1/me/watchlist` (watch any valid VIN, alerts on/off, unwatch); Watch button on `/vehicles/:vin` and the `/watchlist` page. Alerts reuse the VE-05 pipeline. |
+| HA-05 Admin review queue and audit log | Hassan | Done | PR #31. Read-only, platform admins: `/admin/flags` (mileage-flagged readings, corrections as the dispute trail) and `/admin/audit` (filterable audit log, credential-like keys redacted). |
+| HA-06 Entity dashboard | Hassan | Done | PR #32. `/organizations/:id/dashboard` (`/dashboard` opens the first approved organisation): totals, your own submissions, per-staff activity for entity admins, records list filtered by `staff_id`. |
 | VE-01 Architecture and contracts | Veronika | Done | Was BU-01 (Burhan). Repository/API decisions in `doc/ARCHITECTURE.md`; WebSocket v1 in `contracts/websocket.asyncapi.json`; contract tests in `backend/tests/test_contracts.py` |
 | VE-02 Docker Compose, Caddy, HTTPS | Veronika | Done | `docker compose up --build -d` runs migrations, seed and the HTTPS stack. See the [README](../README.md#instructions). |
 | VE-03 Private licence documents | Veronika | Done | Registration and organisation uploads, private MinIO, platform-admin preview and audited removal. Builds on VE-02. |
 | VE-04 WebSocket live updates | Veronika | Done | Authenticated WSS, Redis fan-out, live timeline and watch alerts, refetch on reconnect. Builds on VE-02. |
 | VE-05 Notification centre | Veronika | Done | Private inbox, unread badge and read state across sessions; watch alerts, organisation, membership and administrative account events. Builds on VE-04. |
+| VE-08 CI, smoke test, backups | Veronika | Done | PR #27. `.github/workflows/ci.yml` (backend, frontend, deployment jobs), deployment smoke test, backup/restore. |
 | AG-03 Service record submission + mileage flags | Agegnew | Done | `/workshop/records/new`; `record.added` is published for VE-04 |
 | AG-04 Corrections linked to originals | Agegnew | Done | `/workshop/corrections`; a record is corrected once (chain to fix a fix) |
 | AG-05 Consumer-safe PDF report | Agegnew | Done | English + Arabic; download button on `/vehicles/:vin` |

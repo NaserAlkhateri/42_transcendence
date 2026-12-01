@@ -24,8 +24,11 @@ export interface NavItem {
 export function navItemsFor(user: User | null | undefined): NavItem[] {
   if (!user) return []
   const items: NavItem[] = [{ to: '/profile', label: 'Profile' }]
+  // Everything below is hidden while a temporary password is pending: the user must change it first.
+  if (!user.must_change_password) items.push({ to: '/watchlist', label: 'Watchlist' })
   if (hasRole(user, ['entity_admin', 'entity_staff'])) {
     items.push(
+      { to: '/dashboard', label: 'Dashboard' },
       { to: '/workshop/records/new', label: 'Add record' },
       { to: '/workshop/corrections', label: 'Correct a record' },
       { to: '/workshop/records', label: 'Search records' },
@@ -44,6 +47,8 @@ export function navItemsFor(user: User | null | undefined): NavItem[] {
       { to: '/admin/users', label: 'Users' },
       { to: '/admin/records', label: 'Records' },
       { to: '/admin/api-keys', label: 'API keys' },
+      { to: '/admin/flags', label: 'Flags' },
+      { to: '/admin/audit', label: 'Audit log' },
     )
   }
   return items
