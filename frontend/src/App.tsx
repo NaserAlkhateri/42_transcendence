@@ -27,6 +27,8 @@ const VehicleTimelinePage = lazy(() => import('./pages/VehicleTimelinePage').the
 const NewRecordPage = lazy(() => import('./pages/workshop/NewRecordPage').then((m) => ({ default: m.NewRecordPage })))
 const CorrectRecordPage = lazy(() => import('./pages/workshop/CorrectRecordPage').then((m) => ({ default: m.CorrectRecordPage })))
 const ImportRecordsPage = lazy(() => import('./pages/workshop/ImportRecordsPage').then((m) => ({ default: m.ImportRecordsPage })))
+const EntityDashboardPage = lazy(() => import('./pages/organizations/EntityDashboardPage').then((m) => ({ default: m.EntityDashboardPage })))
+const DashboardRedirect = lazy(() => import('./pages/organizations/EntityDashboardPage').then((m) => ({ default: m.DashboardRedirect })))
 const RecordSearchPage = lazy(() => import('./pages/RecordSearchPage').then((m) => ({ default: m.RecordSearchPage })))
 
 export function App() {
@@ -86,6 +88,11 @@ function AppRoutes() {
               element={<Lazy><RequireAuth><RegisterOrganizationPage /></RequireAuth></Lazy>}
             />
             <Route path="organizations/:id" element={<Lazy><RequireAuth><OrganizationPage /></RequireAuth></Lazy>} />
+            <Route path="organizations/:id/dashboard" element={<Lazy><RequireAuth><EntityDashboardPage /></RequireAuth></Lazy>} />
+            <Route
+              path="dashboard"
+              element={<Lazy><RequireRole roles={['entity_admin', 'entity_staff']}><DashboardRedirect /></RequireRole></Lazy>}
+            />
             <Route
               path="admin/organizations"
               element={<Lazy><RequireRole roles={['platform_admin']}><AdminOrganizationsPage /></RequireRole></Lazy>}

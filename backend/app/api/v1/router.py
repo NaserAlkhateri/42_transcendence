@@ -6,6 +6,7 @@ from app.api.v1 import (
     admin_users,
     auth,
     documents,
+    entity_dashboard,
     members,
     notifications,
     organizations,
@@ -32,3 +33,4 @@ api_router.include_router(members.router)
 api_router.include_router(admin_users.router)
 api_router.include_router(admin_organizations.router)
 api_router.include_router(admin_api_keys.router)
+api_router.include_router(entity_dashboard.router)

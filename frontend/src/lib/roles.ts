@@ -26,6 +26,7 @@ export function navItemsFor(user: User | null | undefined): NavItem[] {
   const items: NavItem[] = [{ to: '/profile', label: 'Profile' }]
   if (hasRole(user, ['entity_admin', 'entity_staff'])) {
     items.push(
+      { to: '/dashboard', label: 'Dashboard' },
       { to: '/workshop/records/new', label: 'Add record' },
       { to: '/workshop/corrections', label: 'Correct a record' },
       { to: '/workshop/records', label: 'Search records' },
