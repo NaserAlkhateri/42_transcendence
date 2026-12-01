@@ -45,6 +45,10 @@ def requests(w: dict) -> list[tuple[str, str, dict | None]]:
         ("POST", f"{f}/records", RECORD),
         ("GET", f"{f}/records?vin={VIN}", None),
         ("POST", f"{f}/records/{w['record'].id}/corrections", CORRECTION),
+        # HA-06 entity dashboard
+        ("GET", f"{f}/dashboard", None),
+        ("GET", f"{f}/staff-activity", None),
+        ("GET", f"{f}/records/search?staff_id={w['record'].staff_id}", None),
     ]
 
 
@@ -81,6 +85,10 @@ def test_own_organization_id_with_another_organizations_objects(client: TestClie
     assert correction.status_code == 403 and correction.json()["error"]["code"] == "not_your_record"
     listed = client.get(f"{o}/records?vin={VIN}")
     assert listed.status_code == 200 and listed.json() == []  # Oasis sees none of Falcon's records
+    by_staff = client.get(f"{o}/records/search?staff_id={world['record'].staff_id}")
+    assert by_staff.status_code == 200 and by_staff.json()["total"] == 0  # nor by naming a Falcon staff member
+    activity = client.get(f"{o}/staff-activity").json()["items"]
+    assert [item["records"] for item in activity] == [0]  # only Oasis's own admin, with no Falcon submissions
 
 
 def test_platform_routes_are_closed_to_entity_admins(client: TestClient, world: dict) -> None:

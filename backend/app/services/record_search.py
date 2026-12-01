@@ -27,6 +27,7 @@ class RecordSearchFilters:
     make: str | None = None
     model: str | None = None
     staff: str | None = None
+    staff_id: uuid.UUID | None = None  # the submitting user (HA-06 per-staff view); None = any staff
     organization: str | None = None  # organization-name snapshot (admin search)
     organization_id: uuid.UUID | None = None  # admin search
     year_from: int | None = None
@@ -86,6 +87,8 @@ def _conditions(filters: RecordSearchFilters, organization_id: uuid.UUID | None)
         conditions.append(ServiceRecord.organization_id == organization_id)
     if filters.organization_id is not None:
         conditions.append(ServiceRecord.organization_id == filters.organization_id)
+    if filters.staff_id is not None:
+        conditions.append(ServiceRecord.staff_id == filters.staff_id)
     if filters.vin:
         conditions.append(Vehicle.vin.contains(filters.vin, autoescape=True))
     # autoescape: %, _ and the escape character in user input match literally.

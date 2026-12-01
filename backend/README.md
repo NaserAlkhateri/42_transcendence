@@ -189,6 +189,7 @@ Filters (all optional, combined with AND):
 | --- | --- |
 | `vin` | Part of a VIN, up to 17 characters. Normalized like a full VIN (case, spaces, dashes, Arabic-Indic digits). |
 | `make`, `model`, `staff` | Case-insensitive substring. `%`, `_` and `\` are matched literally. |
+| `staff_id` | The submitting user's id, exact (HA-06 per-staff view). Records of a deleted account have no `staff_id`; find them with `staff` (their name snapshot). |
 | `year_from`, `year_to` | Vehicle model year (1900-2100), inclusive |
 | `date_from`, `date_to` | Service date (`YYYY-MM-DD`), inclusive |
 | `odometer_min`, `odometer_max` | Reading in km (0-2,000,000, the same limit as a record), inclusive |
@@ -204,6 +205,22 @@ Filters (all optional, combined with AND):
 - **Items:** `id`, `vin`, `make`, `model`, `model_year`, `service_date`, `created_at`, `category`, `work_codes`, `odometer_km`, `organization_id` (null once the organization is deleted), `organization_name`, `staff_name`, `notes`, `is_mileage_flagged`, `corrects_record_id`, `correction_reason`, `corrected_by_id`. Staff names and notes are included because only members and admins can search.
 - **Errors:** 401 `not_authenticated`, 403 `forbidden` (consumers, another organization's staff, non-admins on the admin route), 404 `organization_not_found`, and 422 `invalid_vin_query`, `invalid_year_range`, `invalid_date_range`, `invalid_odometer_range`, `unknown_work_code`, or `validation_error` (unknown `sort`/`order`/`record_type`/`category`, page or odometer bounds, malformed values, a NUL character in a text filter).
 - **Queries:** two per request, one for the page and one `COUNT` over the same filters. Vehicle facts and `corrected_by_id` come from joins, so there is no per-row query. `app/services/record_search.py` holds the query builder (`build_search_query`) for AG-07's export, and `app/api/v1/record_search.py` the shared filter dependency.
+
+## Entity dashboard (HA-06)
+
+Read-only views of one organisation's submissions. Service history stays append-only; nothing here writes.
+
+| Method | Path | Who | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/v1/organizations/{id}/dashboard` | Active entity admins and staff of that organization; platform admins | The organisation (`id`, `name`, `kind`, `emirate`, `status`), `viewer_role`, `totals` and `mine` |
+| GET | `/api/v1/organizations/{id}/staff-activity` | Active entity admins of that organization; platform admins | `{items}`: submissions per staff member |
+| GET | `/api/v1/organizations/{id}/records/search` | As AG-06 | The records list, with `staff_id` to show one person's records |
+
+- **Scoping:** every count filters on the record's `organization_id`, so another organisation's records are never counted or listed. Staff of another organisation, consumers and inactive members get 403 `forbidden`, guests 401, and an unknown organisation 404 `organization_not_found` (the same checks as AG-06; NA-06's cross-organisation test covers these routes). A pending organisation's admin can open its dashboard, which shows the status.
+- **Staff vs admins:** entity staff see **every** record of their organisation (the card's "staff see their organisation's records"; the AG-06 search already allowed this) and their own totals in `mine`. Only entity admins and platform admins get the per-staff breakdown; staff get 403 on `/staff-activity`.
+- **Counts:** `records` = every row, `originals` = rows that are not corrections, `corrections`, `mileage_flags` (flagged rows) and `last_submitted_at` (newest `created_at`, null when none). `totals` adds `vehicles` (distinct vehicles), `submitted_last_30_days` (by `created_at`) and `active_members`. `mine` is the caller's own submissions (null for platform admins).
+- **Staff activity items:** `staff_id`, `full_name`, `role` and `member_status` (both null when the person is no longer a member) plus the counts above. Members who have not submitted are listed with zeros. A deleted account (`staff_id` null, FK `ON DELETE SET NULL`) is grouped under the record's `staff_name` snapshot. Most recent activity first, then by name.
+- **Records list:** the AG-06 search with all its filters, sorting and capped paging (`page_size` over 100 or `page` over 100,000 is 422).
 
 ## Import and export (AG-07)
 
