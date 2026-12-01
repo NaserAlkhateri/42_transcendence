@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from app.api.v1 import (
     admin_api_keys,
     admin_organizations,
+    admin_review,
     admin_users,
     auth,
     documents,
@@ -32,3 +33,4 @@ api_router.include_router(members.router)
 api_router.include_router(admin_users.router)
 api_router.include_router(admin_organizations.router)
 api_router.include_router(admin_api_keys.router)
+api_router.include_router(admin_review.router)

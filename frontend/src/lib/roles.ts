@@ -44,6 +44,8 @@ export function navItemsFor(user: User | null | undefined): NavItem[] {
       { to: '/admin/users', label: 'Users' },
       { to: '/admin/records', label: 'Records' },
       { to: '/admin/api-keys', label: 'API keys' },
+      { to: '/admin/flags', label: 'Flags' },
+      { to: '/admin/audit', label: 'Audit log' },
     )
   }
   return items

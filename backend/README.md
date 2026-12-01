@@ -258,6 +258,50 @@ Filters (all optional, combined with AND):
 | `not_authenticated` | 401 |
 | `organization_not_found` | 404 |
 
+## Admin review: flags, corrections and audit log (HA-05)
+
+Platform admins review mileage-flagged records, the corrections trail and the audit log. All four routes are `GET` only. No route changes a service record or an audit event: records are append-only (a database trigger), and only `record_audit` adds audit events. Reading these lists is not itself audited.
+
+| Method | Path | Purpose (platform admin only) |
+| --- | --- | --- |
+| GET | `/api/v1/admin/review/flagged-records` | Records with the AG-03 mileage flag, newest added first, with the reading's context and its correction |
+| GET | `/api/v1/admin/review/corrections` | Every AG-04 correction next to the original it replaced, newest first |
+| GET | `/api/v1/admin/audit-events` | The audit log, newest first (ties broken by id) |
+| GET | `/api/v1/admin/audit-events/options` | The `actions` and `target_types` found in the log, for filter menus |
+
+**Disputes.** Sijil has no separate dispute object. When a workshop or dealership disputes a record it added, it appends a correction (AG-04), and both versions stay in the history. The corrections list is therefore the dispute trail: each item has `original` and `correction` (`id`, `service_date`, `category`, `work_codes`, `odometer_km`, `is_mileage_flagged`, `created_at`, `staff_name`), the `correction_reason`, and `corrected_by_id` when a later correction replaced this one too.
+
+**Flagged-record items** have the AG-06 record fields (`vin`, vehicle facts, dates, category, work codes, reading, organization id and name snapshot, `staff_name`, `notes`, `corrects_record_id`, `correction_reason`). They also have:
+
+- `emirate`: the organization's emirate today. It is null once the organization is deleted.
+- `earlier_max_km` and `later_min_km`: the highest reading dated on or before the record and the lowest reading dated after it. Both come from today's effective history: records replaced by a correction don't count, and neither does this record's own correction.
+- `flag_reasons`: `rollback` (lower than an earlier reading), `backdated` (higher than a later reading), or both. The list is empty when later records or corrections mean the reading now fits.
+- `corrected_by`: the correction that replaced the record (`id`, `service_date`, `odometer_km`, `correction_reason`, `is_mileage_flagged`, `created_at`), or null.
+
+The stored flag is a single boolean computed when the record was added. `flag_type` and `flag_reasons` describe today's history.
+
+| Param | Flagged records | Corrections | Audit events |
+| --- | --- | --- | --- |
+| `vin` | Part of a VIN, normalized like AG-06 | Same | — |
+| `organization_id`, `organization` | Organization id, or a substring of the name snapshot | Same | — |
+| `emirate` | One of the seven emirates | Same | — |
+| `date_from`, `date_to` | Service date, inclusive | Day the correction was added (UAE time), inclusive | Day of the event (UAE time), inclusive |
+| `flag_type` | `rollback` or `backdated` | — | — |
+| `record_type` | `all` (default), `original` or `correction` | — | — |
+| `corrected` | `true` / `false`: a correction replaced the record | — | — |
+| `reason` | — | `odometer`, `service_date`, `work_done`, `category`, `other` | — |
+| `original_flagged` | — | `true` / `false`: the original reading was flagged | — |
+| `order` | `desc` (default) or `asc`, by when the record was added | Same, by when the correction was added | — (always newest first) |
+| `actor`, `actor_id` | — | — | Substring of the actor's email snapshot, or the actor's user id |
+| `action`, `target_type`, `target_id` | — | — | Exact match, for example `user.updated`, `organization` |
+| `q` | — | — | Substring of the action, actor, target type, target id or details |
+
+- **Paging:** `page` (1-100,000) and `page_size` (1-100, default 20), as for the other admin lists. The response is `{items, total, page, page_size}`. Larger or malformed values get 422 `validation_error`, never a 500.
+- **Errors:** 401 `not_authenticated`, 403 `forbidden` (consumers, entity admins and staff), and 422 `validation_error` (an unknown enum value, a bad date or UUID, text over its length limit, or a NUL character). Also 422 `invalid_date_range` and `invalid_vin_query`. Text filters ignore case, and `%`, `_` and `\` match literally. Blank filters are ignored.
+- **Audit items:** `id`, `created_at`, `actor_id` (null once the account is deleted), `actor_label` (the email at the time), `action`, `target_type`, `target_id` and `details`. No `record_audit` call stores a password, temporary password, session token or API key secret. As a second guard, any `details` key that looks like a credential is shown as `"[redacted]"` at any depth. That means names containing password, secret, token, hash, api_key, csrf, cookie or credential. `q` searches the stored details. It never returns a credential, because none is stored.
+- **Queries:** two per request, one for the page and one `COUNT`. The flagged queue adds two correlated subqueries per row for the neighbouring readings, served by `ix_service_records_vehicle_timeline`. Audit dates become a UTC range on the indexed `created_at`. No migration was needed. See `app/services/admin_review.py`.
+- **In the app:** `/admin/flags` (menu "Flags") has a "Flagged readings" view and a "Corrections" view (`?view=corrections`). `/admin/audit` (menu "Audit log") shows the log. Filters and the page live in the address, so a filtered list can be bookmarked or shared. Every VIN links to its timeline at `/vehicles/:vin`.
+
 ## PDF report (AG-05)
 
 `GET /api/v1/vehicles/{vin}/report.pdf` (public, like the timeline) downloads `sijil-report-{VIN}.pdf`. A VIN without history gets 404 `no_history`.
