@@ -111,6 +111,16 @@ describe('organisation links in the navigation', () => {
     expect(labels(user('consumer'))).not.toContain('Organisations')
   })
 
+  it('links platform admins, and only them, to the flags queue and the audit log', () => {
+    expect(navItemsFor(user('platform_admin'))).toContainEqual({ to: '/admin/flags', label: 'Flags' })
+    expect(navItemsFor(user('platform_admin'))).toContainEqual({ to: '/admin/audit', label: 'Audit log' })
+    for (const role of ['entity_admin', 'entity_staff', 'consumer'] as const) {
+      expect(labels(user(role))).not.toContain('Flags')
+      expect(labels(user(role))).not.toContain('Audit log')
+    }
+    expect(labels(user('platform_admin', true))).toEqual(['Profile'])
+  })
+
   it('offers nothing extra while a temporary password is pending', () => {
     expect(labels(user('consumer', true))).toEqual(['Profile'])
   })

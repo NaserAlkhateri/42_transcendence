@@ -29,6 +29,8 @@ const NewRecordPage = lazy(() => import('./pages/workshop/NewRecordPage').then((
 const CorrectRecordPage = lazy(() => import('./pages/workshop/CorrectRecordPage').then((m) => ({ default: m.CorrectRecordPage })))
 const ImportRecordsPage = lazy(() => import('./pages/workshop/ImportRecordsPage').then((m) => ({ default: m.ImportRecordsPage })))
 const RecordSearchPage = lazy(() => import('./pages/RecordSearchPage').then((m) => ({ default: m.RecordSearchPage })))
+const AdminFlagsPage = lazy(() => import('./pages/AdminFlagsPage').then((m) => ({ default: m.AdminFlagsPage })))
+const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage').then((m) => ({ default: m.AdminAuditPage })))
 
 export function App() {
   return (
@@ -103,6 +105,14 @@ function AppRoutes() {
             <Route
               path="admin/records"
               element={<Lazy><RequireRole roles={['platform_admin']}><RecordSearchPage key="admin" scope="admin" /></RequireRole></Lazy>}
+            />
+            <Route
+              path="admin/flags"
+              element={<Lazy><RequireRole roles={['platform_admin']}><AdminFlagsPage /></RequireRole></Lazy>}
+            />
+            <Route
+              path="admin/audit"
+              element={<Lazy><RequireRole roles={['platform_admin']}><AdminAuditPage /></RequireRole></Lazy>}
             />
             <Route path="privacy" element={<Lazy><PrivacyPolicyPage /></Lazy>} />
             <Route path="terms" element={<Lazy><TermsOfServicePage /></Lazy>} />
