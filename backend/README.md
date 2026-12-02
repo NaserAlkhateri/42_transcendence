@@ -35,6 +35,24 @@ The service stores notices in the same PostgreSQL transaction as the triggering 
 
 Set `TEST_REDIS_URL` to a disposable Redis instance to include the cross-subscriber fan-out integration check in `pytest`.
 
+## Watchlist (HA-04)
+
+Any signed-in account (temporary password changed) can watch VINs. Every route is scoped to the caller, and the path takes the VIN, not a watch id.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/me/watchlist` | Own watched VINs, newest first: vehicle facts, `record_count`, `latest_service_date`, `new_record_count` (records added since the watch started) and `notifications_enabled` |
+| GET | `/api/v1/me/watchlist/{vin}` | `{vin, watching, notifications_enabled}`. Answers 200 whether or not the VIN is watched |
+| POST | `/api/v1/me/watchlist` | Watch `{"vin": ...}`, including a VIN with no history yet. Alerts start on |
+| PATCH | `/api/v1/me/watchlist/{vin}` | `{"notifications_enabled": true \| false}` switches alerts for that VIN. It stays on the list |
+| DELETE | `/api/v1/me/watchlist/{vin}` | Stop watching (204) |
+
+- The server validates and normalizes the VIN (case, spaces, dashes, Arabic digits) on every route. Bad input gets 422 `invalid_vin`.
+- Watching an unrecorded VIN creates an empty `vehicles` row (in a savepoint, so a concurrent first record cannot break the request). The timeline still answers `vehicle: null` until a record exists. Unwatching keeps the row.
+- Errors: 409 `already_watching`, 409 `watch_limit_reached` (100 VINs per account), 404 `not_watching` (also for another user's watch), 401 when signed out, 403 `csrf_failed` without the CSRF header.
+- Alerts use the VE-05 pipeline: records, corrections and imports store a `record.added` notice for each watcher whose `notifications_enabled` is true, in the same transaction. This router only edits the `watchlists` rows that pipeline reads.
+- UI: the Watch button on `/vehicles/{vin}` (guests are sent to log in and brought back) and the `/watchlist` page (add a VIN, switch alerts, unwatch). The page refetches when a `notification.created` event arrives.
+
 ## Authentication (NA-01)
 
 - Email/password with Argon2id hashes. Signup always creates a `consumer`.
@@ -171,6 +189,7 @@ Filters (all optional, combined with AND):
 | --- | --- |
 | `vin` | Part of a VIN, up to 17 characters. Normalized like a full VIN (case, spaces, dashes, Arabic-Indic digits). |
 | `make`, `model`, `staff` | Case-insensitive substring. `%`, `_` and `\` are matched literally. |
+| `staff_id` | The submitting user's id, exact (HA-06 per-staff view). Records of a deleted account have no `staff_id`; find them with `staff` (their name snapshot). |
 | `year_from`, `year_to` | Vehicle model year (1900-2100), inclusive |
 | `date_from`, `date_to` | Service date (`YYYY-MM-DD`), inclusive |
 | `odometer_min`, `odometer_max` | Reading in km (0-2,000,000, the same limit as a record), inclusive |
@@ -186,6 +205,22 @@ Filters (all optional, combined with AND):
 - **Items:** `id`, `vin`, `make`, `model`, `model_year`, `service_date`, `created_at`, `category`, `work_codes`, `odometer_km`, `organization_id` (null once the organization is deleted), `organization_name`, `staff_name`, `notes`, `is_mileage_flagged`, `corrects_record_id`, `correction_reason`, `corrected_by_id`. Staff names and notes are included because only members and admins can search.
 - **Errors:** 401 `not_authenticated`, 403 `forbidden` (consumers, another organization's staff, non-admins on the admin route), 404 `organization_not_found`, and 422 `invalid_vin_query`, `invalid_year_range`, `invalid_date_range`, `invalid_odometer_range`, `unknown_work_code`, or `validation_error` (unknown `sort`/`order`/`record_type`/`category`, page or odometer bounds, malformed values, a NUL character in a text filter).
 - **Queries:** two per request, one for the page and one `COUNT` over the same filters. Vehicle facts and `corrected_by_id` come from joins, so there is no per-row query. `app/services/record_search.py` holds the query builder (`build_search_query`) for AG-07's export, and `app/api/v1/record_search.py` the shared filter dependency.
+
+## Entity dashboard (HA-06)
+
+Read-only views of one organisation's submissions. Service history stays append-only; nothing here writes.
+
+| Method | Path | Who | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/v1/organizations/{id}/dashboard` | Active entity admins and staff of that organization; platform admins | The organisation (`id`, `name`, `kind`, `emirate`, `status`), `viewer_role`, `totals` and `mine` |
+| GET | `/api/v1/organizations/{id}/staff-activity` | Active entity admins of that organization; platform admins | `{items}`: submissions per staff member |
+| GET | `/api/v1/organizations/{id}/records/search` | As AG-06 | The records list, with `staff_id` to show one person's records |
+
+- **Scoping:** every count filters on the record's `organization_id`, so another organisation's records are never counted or listed. Staff of another organisation, consumers and inactive members get 403 `forbidden`, guests 401, and an unknown organisation 404 `organization_not_found` (the same checks as AG-06; NA-06's cross-organisation test covers these routes). A pending organisation's admin can open its dashboard, which shows the status.
+- **Staff vs admins:** entity staff see **every** record of their organisation (the card's "staff see their organisation's records"; the AG-06 search already allowed this) and their own totals in `mine`. Only entity admins and platform admins get the per-staff breakdown; staff get 403 on `/staff-activity`.
+- **Counts:** `records` = every row, `originals` = rows that are not corrections, `corrections`, `mileage_flags` (flagged rows) and `last_submitted_at` (newest `created_at`, null when none). `totals` adds `vehicles` (distinct vehicles), `submitted_last_30_days` (by `created_at`) and `active_members`. `mine` is the caller's own submissions (null for platform admins).
+- **Staff activity items:** `staff_id`, `full_name`, `role` and `member_status` (both null when the person is no longer a member) plus the counts above. Members who have not submitted are listed with zeros. A deleted account (`staff_id` null, FK `ON DELETE SET NULL`) is grouped under the record's `staff_name` snapshot. Most recent activity first, then by name.
+- **Records list:** the AG-06 search with all its filters, sorting and capped paging (`page_size` over 100 or `page` over 100,000 is 422).
 
 ## Import and export (AG-07)
 
@@ -257,6 +292,50 @@ Filters (all optional, combined with AND):
 | `csrf_failed`, `forbidden`, `organization_not_approved` | 403 |
 | `not_authenticated` | 401 |
 | `organization_not_found` | 404 |
+
+## Admin review: flags, corrections and audit log (HA-05)
+
+Platform admins review mileage-flagged records, the corrections trail and the audit log. All four routes are `GET` only. No route changes a service record or an audit event: records are append-only (a database trigger), and only `record_audit` adds audit events. Reading these lists is not itself audited.
+
+| Method | Path | Purpose (platform admin only) |
+| --- | --- | --- |
+| GET | `/api/v1/admin/review/flagged-records` | Records with the AG-03 mileage flag, newest added first, with the reading's context and its correction |
+| GET | `/api/v1/admin/review/corrections` | Every AG-04 correction next to the original it replaced, newest first |
+| GET | `/api/v1/admin/audit-events` | The audit log, newest first (ties broken by id) |
+| GET | `/api/v1/admin/audit-events/options` | The `actions` and `target_types` found in the log, for filter menus |
+
+**Disputes.** Sijil has no separate dispute object. When a workshop or dealership disputes a record it added, it appends a correction (AG-04), and both versions stay in the history. The corrections list is therefore the dispute trail: each item has `original` and `correction` (`id`, `service_date`, `category`, `work_codes`, `odometer_km`, `is_mileage_flagged`, `created_at`, `staff_name`), the `correction_reason`, and `corrected_by_id` when a later correction replaced this one too.
+
+**Flagged-record items** have the AG-06 record fields (`vin`, vehicle facts, dates, category, work codes, reading, organization id and name snapshot, `staff_name`, `notes`, `corrects_record_id`, `correction_reason`). They also have:
+
+- `emirate`: the organization's emirate today. It is null once the organization is deleted.
+- `earlier_max_km` and `later_min_km`: the highest reading dated on or before the record and the lowest reading dated after it. Both come from today's effective history: records replaced by a correction don't count, and neither does this record's own correction.
+- `flag_reasons`: `rollback` (lower than an earlier reading), `backdated` (higher than a later reading), or both. The list is empty when later records or corrections mean the reading now fits.
+- `corrected_by`: the correction that replaced the record (`id`, `service_date`, `odometer_km`, `correction_reason`, `is_mileage_flagged`, `created_at`), or null.
+
+The stored flag is a single boolean computed when the record was added. `flag_type` and `flag_reasons` describe today's history.
+
+| Param | Flagged records | Corrections | Audit events |
+| --- | --- | --- | --- |
+| `vin` | Part of a VIN, normalized like AG-06 | Same | — |
+| `organization_id`, `organization` | Organization id, or a substring of the name snapshot | Same | — |
+| `emirate` | One of the seven emirates | Same | — |
+| `date_from`, `date_to` | Service date, inclusive | Day the correction was added (UAE time), inclusive | Day of the event (UAE time), inclusive |
+| `flag_type` | `rollback` or `backdated` | — | — |
+| `record_type` | `all` (default), `original` or `correction` | — | — |
+| `corrected` | `true` / `false`: a correction replaced the record | — | — |
+| `reason` | — | `odometer`, `service_date`, `work_done`, `category`, `other` | — |
+| `original_flagged` | — | `true` / `false`: the original reading was flagged | — |
+| `order` | `desc` (default) or `asc`, by when the record was added | Same, by when the correction was added | — (always newest first) |
+| `actor`, `actor_id` | — | — | Substring of the actor's email snapshot, or the actor's user id |
+| `action`, `target_type`, `target_id` | — | — | Exact match, for example `user.updated`, `organization` |
+| `q` | — | — | Substring of the action, actor, target type, target id or details |
+
+- **Paging:** `page` (1-100,000) and `page_size` (1-100, default 20), as for the other admin lists. The response is `{items, total, page, page_size}`. Larger or malformed values get 422 `validation_error`, never a 500.
+- **Errors:** 401 `not_authenticated`, 403 `forbidden` (consumers, entity admins and staff), and 422 `validation_error` (an unknown enum value, a bad date or UUID, text over its length limit, or a NUL character). Also 422 `invalid_date_range` and `invalid_vin_query`. Text filters ignore case, and `%`, `_` and `\` match literally. Blank filters are ignored.
+- **Audit items:** `id`, `created_at`, `actor_id` (null once the account is deleted), `actor_label` (the email at the time), `action`, `target_type`, `target_id` and `details`. No `record_audit` call stores a password, temporary password, session token or API key secret. As a second guard, any `details` key that looks like a credential is shown as `"[redacted]"` at any depth. That means names containing password, secret, token, hash, api_key, csrf, cookie or credential. `q` searches the stored details. It never returns a credential, because none is stored.
+- **Queries:** two per request, one for the page and one `COUNT`. The flagged queue adds two correlated subqueries per row for the neighbouring readings, served by `ix_service_records_vehicle_timeline`. Audit dates become a UTC range on the indexed `created_at`. No migration was needed. See `app/services/admin_review.py`.
+- **In the app:** `/admin/flags` (menu "Flags") has a "Flagged readings" view and a "Corrections" view (`?view=corrections`). `/admin/audit` (menu "Audit log") shows the log. Filters and the page live in the address, so a filtered list can be bookmarked or shared. Every VIN links to its timeline at `/vehicles/:vin`.
 
 ## PDF report (AG-05)
 

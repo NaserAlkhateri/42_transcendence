@@ -82,7 +82,7 @@ function Header() {
             <Icon name="car" className="inline me-2" />Sijil
           </Link>
           {user && !user.must_change_password ? <LiveNotifications key={user.id} /> : null}
-          <div className="hidden items-center gap-1 sm:flex">{links}</div>
+          <div className="hidden flex-wrap items-center justify-end gap-1 sm:flex">{links}</div>
           {user !== undefined ? (
             <IconButton icon={open ? 'close' : 'menu'} label={open ? 'Close menu' : 'Open menu'} className="sm:hidden" aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(value => !value)} />
           ) : null}

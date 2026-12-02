@@ -122,13 +122,14 @@ describe('vehicle timeline page', () => {
     expect(items[2]).toHaveTextContent('Oasis Line Motors')
   })
 
-  it('offers the full history as a bilingual PDF download', async () => {
+  it('keeps Watch next to the full history PDF when a timeline filter is active', async () => {
     stubApi(() => json(PATROL))
     open('/vehicles/JN8AY2NY4K9012345?category=repair')
 
     const link = await screen.findByRole('link', { name: /Download report \(PDF\)/ })
     expect(link).toHaveAttribute('href', '/api/v1/vehicles/JN8AY2NY4K9012345/report.pdf') // filters don't apply
     expect(link).toHaveAttribute('download')
+    expect(screen.getByRole('link', { name: 'Log in to watch this VIN' })).toHaveAttribute('href', '/login')
   })
 
   it('links a correction to the record it corrects and marks the original as corrected', async () => {
@@ -238,7 +239,9 @@ describe('vehicle timeline page', () => {
     open('/vehicles/JN8AY2NY4K9012345?category=repair')
 
     expect(await screen.findByRole('heading', { name: 'No records match these filters' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Log in to watch this VIN' })).toBeNull()
+    // Filtered-empty is not the same as "no history": the no-history wording must not appear.
+    // (Watch itself is offered in the header for any VIN since HA-04, history or not.)
+    expect(screen.queryByText(/No approved workshop has recorded a service/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 

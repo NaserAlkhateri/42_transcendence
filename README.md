@@ -54,6 +54,8 @@ The response should report `status` and `database` as `ok`. Follow the [Caddy lo
 
 For a hosted instance, set `SIJIL_HOST` to the public DNS hostname, set `SIJIL_BIND_IP` to the appropriate host interface, and set `SEED_DEMO_DATA=false` before the first start. Point DNS to the host and open TCP 80 and 443 so Caddy can obtain a public certificate. Use a fresh database for hosting. Turning the seed off on an existing demo database leaves the previous demo users in place.
 
+GitHub Actions runs backend and frontend checks, a clean Compose deployment and a PostgreSQL/MinIO recovery drill on each pull request. See the [backup and recovery guide](doc/BACKUP.md) for the operator commands and how to run the drill locally.
+
 ## Technical stack and rationale
 - **React + Vite + TypeScript + Tailwind:** clear SPA, reusable design components and RTL layout.
 - **FastAPI + SQLAlchemy + Alembic + PostgreSQL:** typed APIs, relational integrity, migrations, transactional mileage validation.
@@ -66,12 +68,12 @@ For a hosted instance, set `SIJIL_HOST` to the public DNS hostname, set `SIJIL_B
 ## Team Information and Project Management
 Every member is a full-stack developer and owns their features end to end (API + UI + tests) across all three weeks.
 
-| Member | Role | Planned work (end to end) |
-| --- | --- | --- |
-| Agegnew Mersha | PM + Full-stack Developer | Schema/ORM, VIN timeline, service records + mileage flags, corrections, PDF, advanced search, import/export, sprint coordination |
-| Naser | Product Owner + Full-stack Developer (Security) | Auth, users + roles, organizations, members/staff, partner API, security review, policy pages, acceptance |
-| Veronika | Technical Lead/Architect + Full-stack Developer (DevOps) | Architecture, Docker/Caddy/HTTPS, licence document uploads, WebSocket live updates, notifications, VIN decoder, CI/backups |
-| Hassan | Full-stack Developer (Frontend) + QA Lead | App shell, design system, English/Arabic RTL, watchlist, admin review, entity dashboard, e2e/browser QA |
+| Member | 42 login | Role | Planned work (end to end) |
+| --- | --- | --- | --- |
+| Agegnew Mersha | amersha | PM + Full-stack Developer | Schema/ORM, VIN timeline, service records + mileage flags, corrections, PDF, advanced search, import/export, sprint coordination |
+| Naser Alkhateri | nalkhate | Product Owner + Full-stack Developer (Security) | Auth, users + roles, organizations, members/staff, partner API, security review, policy pages, acceptance |
+| Veronika Lyubickaya | vlyubick | Technical Lead/Architect + Full-stack Developer (DevOps) | Architecture, Docker/Caddy/HTTPS, licence document uploads, WebSocket live updates, notifications, VIN decoder, CI/backups |
+| Hassan Eltahir | haeltahi | Full-stack Developer (Frontend) + QA Lead | App shell, design system, English/Arabic RTL, watchlist, admin review, entity dashboard, e2e/browser QA |
 
 Work is tracked in Trello (Transcendence workspace): `Backlog -> To Do -> In Progress -> Review -> Done`. Daily check-ins, peer reviews and a weekly demo. Every module card carries a checklist copied from the subject; a module is claimed only when every item is ticked. See `doc/TEAM.md` for the 8 planned full-stack tasks per member, test ownership and week-by-week objectives. Record tools/chat channel details and **actual** contributions before final evaluation.
 
@@ -90,6 +92,7 @@ Each member keeps their own entry up to date as their cards finish.
   - VE-03 private licence document uploads, preview and platform-admin review, with audited removal and role tests.
   - VE-04 authenticated WebSocket fan-out over Redis, live vehicle timeline and watch alerts, and recovery after disconnects.
   - VE-05 notification centre, persistent read/unread state, cross-session badge updates, and notices for relevant business and account changes.
+  - VE-08 CI checks, fresh-clone HTTPS smoke testing, database and licence storage recovery, and Compose privilege restrictions.
 
 ## Features and ownership
 Each feature has one end-to-end owner (API + UI + tests):
@@ -168,4 +171,4 @@ For VE-09, AI assisted with the offline decoder, optional vPIC integration, time
 
 References: the official `ft_transcendence` subject v21.2; [FastAPI documentation](https://fastapi.tiangolo.com/); [SQLAlchemy](https://docs.sqlalchemy.org/); [Alembic](https://alembic.sqlalchemy.org/); [React](https://react.dev/); [Docker Compose](https://docs.docker.com/compose/); [Caddy](https://caddyserver.com/docs/); [NHTSA vPIC API](https://vpic.nhtsa.dot.gov/api/); ISO 3779 (VIN structure).
 
-For VE-02, AI assisted with drafting the Dockerfiles, Compose and Caddy configuration, the startup instructions, and the deployment checks. For VE-03, it assisted with the document API, storage integration, upload and preview UI, and verification. For VE-04, it assisted with wiring Redis, the authenticated WebSocket API, reconnect and refresh behaviour, and testing. For VE-05, it assisted with the notification API, recipient rules, inbox UI and tests. Record other AI use here as those changes are reviewed. Each contributor should be able to explain their implementation and checks during peer evaluation.
+For VE-02, AI assisted with drafting the Dockerfiles, Compose and Caddy configuration, the startup instructions, and the deployment checks. For VE-03, it assisted with the document API, storage integration, upload and preview UI, and verification. For VE-04, it assisted with wiring Redis, the authenticated WebSocket API, reconnect and refresh behaviour, and testing. For VE-05, it assisted with the notification API, recipient rules, inbox UI and tests. For VE-08, it assisted with the CI workflow, recovery scripts, smoke test, and validation. Each contributor should be able to explain their implementation and checks during peer evaluation.

@@ -127,11 +127,14 @@ function Timeline({ vin }: { vin: string }) {
           ) : null}
         </div>
         {vehicle ? (
-          // The report always covers the full history in English and Arabic, whatever filters are set here.
-          <a href={`/api/v1/vehicles/${vin}/report.pdf`} download className={buttonClass({ variant: 'secondary' })}>
-            <Icon name="document" className="me-2" />
-            Download report (PDF)
-          </a>
+          <div className="flex flex-wrap items-start gap-3">
+            <WatchVinButton vin={vin} />
+            {/* Отчёт охватывает всю историю на английском и арабском, независимо от фильтров. */}
+            <a href={`/api/v1/vehicles/${vin}/report.pdf`} download className={buttonClass({ variant: 'secondary' })}>
+              <Icon name="document" className="me-2" />
+              Download report (PDF)
+            </a>
+          </div>
         ) : null}
       </header>
 

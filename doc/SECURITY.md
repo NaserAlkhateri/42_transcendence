@@ -77,11 +77,9 @@ Only the document upload route has a 5 MiB request limit; other requests retain 
 
 Caddy accepts browser WebSockets over TLS. FastAPI checks the exact same-origin `Origin`, resolves the HttpOnly session cookie using the same lookup as REST, and rechecks it on the heartbeat. Redis has no host port. Each API process routes public timeline invalidations only to subscribed VINs and private notice invalidations only to the authenticated recipient. WS messages carry no notes, staff names or notification bodies. Small frames, command and subscription limits, and bounded queues protect the relay. Slow clients reconnect and recover from REST.
 
-## Still to do in other cards
+## Continuous integration and recovery (VE-08)
 
-| Card | Needed |
-| --- | --- |
-| **VE-08** CI | Run `pytest`, `npm test`, lint and `npm audit` on every PR. |
+The CI workflow runs `pytest` with PostgreSQL and Redis, then checks frontend lint, tests, the build, and `npm audit` with a high-severity failure threshold. The deployment job uses temporary test credentials in a gitignored `.env` and verifies HTTPS and private licence recovery. The FastAPI, init, and MinIO containers run without Linux capabilities and with `no-new-privileges`. See the [backup and recovery guide](BACKUP.md) for handling archive copies and restoring into an isolated Compose project.
 
 ## Reporting
 

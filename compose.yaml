@@ -5,8 +5,13 @@ x-database-env: &database-env
   # libpq reads this separately, so passwords need no URL escaping.
   PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
+x-unprivileged: &unprivileged
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
 services:
   minio:
+    <<: *unprivileged
     build:
       context: .
       dockerfile: deploy/Minio.Dockerfile
@@ -54,6 +59,7 @@ services:
     restart: unless-stopped
 
   init:
+    <<: *unprivileged
     image: ${COMPOSE_PROJECT_NAME:-sijil}-api:local
     pull_policy: never
     command: [sh, /app/init.sh]
@@ -68,6 +74,7 @@ services:
         condition: service_healthy
 
   api:
+    <<: *unprivileged
     image: ${COMPOSE_PROJECT_NAME:-sijil}-api:local
     build:
       context: .
