@@ -27,20 +27,23 @@ import type { FieldErrors } from '../../lib/validation'
 import { parseVin } from '../../lib/vin'
 import { useWorkCodes } from '../../lib/workCodes'
 import { AwaitingApproval, OrganizationPicker, SavedNotice } from './NewRecordPage'
+import { ltr } from '../../i18n/core'
+import { useT } from '../../i18n/context'
+import { LtrText } from '../../i18n/LtrText'
 
 /** /workshop/corrections: staff find their organization's records for a VIN and append a correction. */
 export function CorrectRecordPage() {
-  useDocumentTitle('Correct a record')
+  const t = useT()
+  useDocumentTitle(t('correct.title'))
   const { user } = useAuth()
   const organizations = user ? submittingOrganizations(user) : []
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1>Correct a record</h1>
+        <h1>{t('correct.title')}</h1>
         <p className="text-ink-600">
-          A correction is added next to the original. Both stay on the vehicle&apos;s history and in its report, clearly
-          labelled. Only your organisation&apos;s own records can be corrected.
+          {t('correct.intro')}
         </p>
       </header>
       {organizations.length > 0 ? <Corrections organizations={organizations} /> : <AwaitingApproval />}
@@ -50,6 +53,7 @@ export function CorrectRecordPage() {
 
 function Corrections({ organizations }: { organizations: Membership[] }) {
   const { label } = useWorkCodes()
+  const t = useT()
   const [organizationId, setOrganizationId] = useState(organizations.length === 1 ? organizations[0].organization_id : '')
   const [vinInput, setVinInput] = useState('')
   const [searchError, setSearchError] = useState<string>()
@@ -66,7 +70,7 @@ function Corrections({ organizations }: { organizations: Membership[] }) {
     setSaved(undefined)
     setEditing(undefined)
     const vin = parseVin(vinInput)
-    if (!organizationId) return setSearchError('Choose an organisation.')
+    if (!organizationId) return setSearchError(t('record.chooseOrg'))
     if (!vin.ok) return setSearchError(vin.error)
     setSearchError(undefined)
     try {
@@ -85,19 +89,19 @@ function Corrections({ organizations }: { organizations: Membership[] }) {
   return (
     <>
       <Card>
-        <form role="search" aria-label="Find records" noValidate onSubmit={onSearch} className="flex flex-col gap-4">
+        <form role="search" aria-label={t('correct.find')} noValidate onSubmit={onSearch} className="flex flex-col gap-4">
           <OrganizationPicker organizations={organizations} value={organizationId}
             onChange={(id) => { setOrganizationId(id); setFound(undefined) }} />
           <div className="flex flex-wrap items-start gap-3">
-            <TextField label="VIN (chassis number)" required hint="17 characters. On the Mulkiya it is the Chassis No."
+            <TextField label={t('vin.label')} required hint={t('record.vinHint')} dir="ltr"
               autoComplete="off" spellCheck={false} maxLength={40} value={vinInput} error={searchError}
               onChange={(event) => setVinInput(event.target.value)} className="min-w-64 flex-1" />
-            <Button type="submit" icon="search" variant="secondary" className="sm:mt-6.5">Find records</Button>
+            <Button type="submit" icon="search" variant="secondary" className="sm:mt-6.5">{t('correct.find')}</Button>
           </div>
         </form>
       </Card>
 
-      {saved ? <SavedNotice record={saved} message="Correction saved. Both records stay on the history of" onDismiss={() => setSaved(undefined)} /> : null}
+      {saved ? <SavedNotice record={saved} message={t('correct.saved')} onDismiss={() => setSaved(undefined)} /> : null}
 
       {editing ? (
         <CorrectionForm organizationId={organizationId} original={editing} onCancel={() => setEditing(undefined)} onSaved={onSaved} />
@@ -105,29 +109,29 @@ function Corrections({ organizations }: { organizations: Membership[] }) {
 
       {found ? (
         found.records.length === 0 ? (
-          <EmptyState title="Your organisation has no records for this VIN." />
+          <EmptyState title={t('correct.none')} />
         ) : (
           <Table<OrgRecord>
-            caption={`Your organisation's records for this VIN (${found.vin})`}
+            caption={t('correct.caption', { vin: ltr(found.vin) })}
             rows={found.records}
             rowKey={(record) => record.id}
             columns={[
-              { key: 'date', header: 'Date', render: (r) => formatServiceDate(r.service_date) },
-              { key: 'category', header: 'Category', render: (r) => CATEGORY_LABELS[r.category] },
-              { key: 'work', header: 'Work done', render: (r) => r.work_codes.map(label).join(', ') },
-              { key: 'odometer', header: 'Odometer', render: (r) => formatOdometer(r.odometer_km) },
+              { key: 'date', header: t('correct.date'), render: (r) => formatServiceDate(r.service_date) },
+              { key: 'category', header: t('correct.category'), render: (r) => CATEGORY_LABELS[r.category] },
+              { key: 'work', header: t('correct.workDone'), render: (r) => r.work_codes.map(label).join(t('list.separator')) },
+              { key: 'odometer', header: t('correct.odometer'), render: (r) => <LtrText>{formatOdometer(r.odometer_km)}</LtrText> },
               {
-                key: 'state', header: 'Status',
+                key: 'state', header: t('correct.status'),
                 render: (r) => (
                   <div className="flex flex-wrap items-center gap-2">
-                    {r.correction_reason ? <Badge variant="info">Correction · {CORRECTION_REASON_LABELS[r.correction_reason]}</Badge> : null}
-                    {r.is_mileage_flagged ? <Badge variant="warning">Mileage warning</Badge> : null}
+                    {r.correction_reason ? <Badge variant="info">{t('correct.correctionBadge', { reason: CORRECTION_REASON_LABELS[r.correction_reason] })}</Badge> : null}
+                    {r.is_mileage_flagged ? <Badge variant="warning">{t('correct.mileageWarning')}</Badge> : null}
                     {r.corrected_by_id ? (
-                      <Badge>Corrected</Badge>
+                      <Badge>{t('correct.corrected')}</Badge>
                     ) : (
-                      <Button variant="ghost" size="sm" aria-label={`Correct the ${formatServiceDate(r.service_date)} record`}
+                      <Button variant="ghost" size="sm" aria-label={t('correct.correctThe', { date: formatServiceDate(r.service_date) })}
                         onClick={() => { setSaved(undefined); setEditing(r) }}>
-                        Correct
+                        {t('correct.correct')}
                       </Button>
                     )}
                   </div>
@@ -144,6 +148,7 @@ function Corrections({ organizations }: { organizations: Membership[] }) {
 function CorrectionForm({ organizationId, original, onCancel, onSaved }: {
   organizationId: string; original: OrgRecord; onCancel: () => void; onSaved: (correction: OrgRecord) => void
 }) {
+  const t = useT()
   const [reason, setReason] = useState('')
   const [fields, setFields] = useState(() => recordToFields(original))
   const [errors, setErrors] = useState<FieldErrors<RecordField | 'notes' | 'reason'>>({})
@@ -154,7 +159,7 @@ function CorrectionForm({ organizationId, original, onCancel, onSaved }: {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setAlert(undefined)
-    const clientErrors = { ...validateRecordFields(fields, today), ...(reason ? {} : { reason: 'Choose what the correction fixes.' }) }
+    const clientErrors = { ...validateRecordFields(fields, today), ...(reason ? {} : { reason: t('correct.chooseReason') }) }
     setErrors(clientErrors)
     if (Object.keys(clientErrors).length > 0) return
 
@@ -172,19 +177,19 @@ function CorrectionForm({ organizationId, original, onCancel, onSaved }: {
   }
 
   return (
-    <Card title={`Correct the ${formatServiceDate(original.service_date)} record`}>
+    <Card title={t('correct.correctThe', { date: formatServiceDate(original.service_date) })}>
       <p className="mb-4 text-sm text-ink-600">
-        The form starts with the original values ({formatOdometer(original.odometer_km)}). Change what was wrong.
+        {t('correct.startsWith', { km: ltr(formatOdometer(original.odometer_km)) })}
       </p>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <FormAlert message={alert} />
-        <Select label="What does this correction fix?" required placeholder="Choose…" value={reason} error={errors.reason}
+        <Select label={t('correct.whatFix')} required placeholder={t('correct.choose')} value={reason} error={errors.reason}
           options={(Object.keys(CORRECTION_REASON_LABELS) as CorrectionReason[]).map((value) => ({ value, label: CORRECTION_REASON_LABELS[value] }))}
           onChange={(event) => setReason(event.target.value)} />
         <RecordFieldset value={fields} onChange={setFields} errors={errors} today={today} />
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" loading={busy}>Save correction</Button>
-          <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+          <Button type="submit" loading={busy}>{t('correct.save')}</Button>
+          <Button variant="ghost" onClick={onCancel}>{t('ui.cancel')}</Button>
         </div>
       </form>
     </Card>
