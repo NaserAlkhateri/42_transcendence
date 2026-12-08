@@ -2,6 +2,9 @@
 // Each area is typed as Translation<English area>, so a missing or extra key fails `tsc`.
 import type { Catalog } from './en'
 import { commonAr } from './messages/common'
+import { membersAr } from './messages/members'
+import { organizationsAr } from './messages/organizations'
+import { notificationsAr } from './messages/notifications'
 import { timelineAr } from './messages/timeline'
 import { watchlistAr } from './messages/watchlist'
 import { profileAr } from './messages/profile'
@@ -10,6 +13,9 @@ import { importAr } from './messages/import'
 
 export const ar: Catalog = {
   ...commonAr,
+  ...membersAr,
+  ...organizationsAr,
+  ...notificationsAr,
   ...timelineAr,
   ...watchlistAr,
   ...profileAr,

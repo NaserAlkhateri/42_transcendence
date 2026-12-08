@@ -18,10 +18,12 @@ import {
 } from '../../lib/organizations'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import type { FieldErrors } from '../../lib/validation'
+import { useT } from '../../i18n/context'
 
 /** /organizations/register: a workshop or dealership applies to join. It stays pending until reviewed. */
 export function RegisterOrganizationPage() {
-  useDocumentTitle('Register your business')
+  const t = useT()
+  useDocumentTitle(t('org.registerTitle'))
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState(EMPTY_ORGANIZATION_FORM)
@@ -34,9 +36,9 @@ export function RegisterOrganizationPage() {
   if (user?.role === 'platform_admin') {
     return (
       <section className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <h1>Register your business</h1>
+        <h1>{t('org.registerTitle')}</h1>
         <Alert variant="info">
-          Platform admins add organisations from <Link className="underline" to="/admin/organizations">Organisations</Link>.
+          {t('org.adminsAddBefore')}<Link className="underline" to="/admin/organizations">{t('org.adminsAddLink')}</Link>{t('org.adminsAddAfter')}
         </Alert>
       </section>
     )
@@ -61,7 +63,7 @@ export function RegisterOrganizationPage() {
           await uploadDocuments(organization.id, files, setProgress)
         }
       } catch (error) {
-        documentUploadIssue = `Your registration was saved. Check the files below and retry any missing uploads. ${errorMessage(error)}`
+        documentUploadIssue = t('org.uploadIssue', { error: errorMessage(error) })
       }
       // A saved registration must lead to its organisation even if upload or profile refresh fails.
       await http.get<User>('/me').then(setUser).catch(() => {})
@@ -78,10 +80,9 @@ export function RegisterOrganizationPage() {
   return (
     <section className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <div>
-        <h1>Register your business</h1>
+        <h1>{t('org.registerTitle')}</h1>
         <p className="mt-2 text-ink-600">
-          Workshops and dealerships apply here. A platform admin checks your trade licence before your team can add
-          service records. You become the organisation&apos;s admin.
+          {t('org.registerIntro')}
         </p>
       </div>
       <Card>
@@ -90,8 +91,8 @@ export function RegisterOrganizationPage() {
           <OrganizationFields form={form} errors={errors} onChange={setForm} />
           <DocumentPicker files={files} onChange={setFiles} disabled={busy} />
           <DocumentProgress percent={progress} />
-          <LegalNotice action="registering your business" />
-          <Button type="submit" loading={busy}>Submit for review</Button>
+          <LegalNotice action={t('org.registering')} />
+          <Button type="submit" loading={busy}>{t('org.submit')}</Button>
         </form>
       </Card>
     </section>
