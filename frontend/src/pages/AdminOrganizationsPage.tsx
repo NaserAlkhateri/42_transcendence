@@ -7,8 +7,9 @@ import { Alert, Badge, Button, Card, FormAlert, Modal, Pagination, Select, Table
 import { errorMessage, http, serverFieldErrors } from '../lib/api'
 import { documentsPath } from '../lib/licenceDocuments'
 import {
-  EMIRATES,
   EMPTY_ORGANIZATION_FORM,
+  emirateLabel,
+  emirateOptions,
   KIND_LABELS,
   ORGANIZATION_SERVER_FIELDS,
   REASON_MAX_LENGTH,
@@ -29,6 +30,9 @@ import {
 } from '../lib/organizations'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import type { FieldErrors } from '../lib/validation'
+import { formatNumber } from '../i18n/core'
+import { useT } from '../i18n/context'
+import { LtrText } from '../i18n/LtrText'
 
 interface Filters {
   q: string
@@ -41,7 +45,8 @@ const PAGE_SIZE = 20
 
 /** /admin/organizations: the registration review queue (pending first) and organisation CRUD. */
 export function AdminOrganizationsPage() {
-  useDocumentTitle('Organisations')
+  const t = useT()
+  useDocumentTitle(t('adminOrg.title'))
   const [draft, setDraft] = useState<Filters>({ q: '', status: '', kind: '', emirate: '' })
   const [filters, setFilters] = useState<Filters>(draft)
   const [page, setPage] = useState(1)
@@ -79,49 +84,49 @@ export function AdminOrganizationsPage() {
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1>Organisations</h1>
-        <Button onClick={() => setCreating(true)}>Add organisation</Button>
+        <h1>{t('adminOrg.title')}</h1>
+        <Button onClick={() => setCreating(true)}>{t('adminOrg.add')}</Button>
       </div>
 
       <form role="search" onSubmit={onSearch} className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
-          <TextField label="Search by name or trade licence" type="search" maxLength={200}
+          <TextField label={t('adminOrg.search')} type="search" maxLength={200}
             value={draft.q} onChange={(event) => setDraft({ ...draft, q: event.target.value })} />
         </div>
-        <Select label="Status" placeholder="Any status" value={draft.status}
+        <Select label={t('adminOrg.status')} placeholder={t('adminOrg.anyStatus')} value={draft.status}
           options={(Object.keys(STATUS_LABELS) as OrganizationStatus[]).map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
           onChange={(event) => setDraft({ ...draft, status: event.target.value as Filters['status'] })} />
-        <Select label="Type" placeholder="Any type" value={draft.kind}
+        <Select label={t('adminOrg.type')} placeholder={t('adminOrg.anyType')} value={draft.kind}
           options={(Object.keys(KIND_LABELS) as OrganizationKind[]).map((k) => ({ value: k, label: KIND_LABELS[k] }))}
           onChange={(event) => setDraft({ ...draft, kind: event.target.value as Filters['kind'] })} />
-        <Select label="Emirate" placeholder="Any emirate" value={draft.emirate}
-          options={EMIRATES.map((e) => ({ value: e, label: e }))}
+        <Select label={t('adminOrg.emirate')} placeholder={t('adminOrg.anyEmirate')} value={draft.emirate}
+          options={emirateOptions()}
           onChange={(event) => setDraft({ ...draft, emirate: event.target.value as Filters['emirate'] })} />
-        <Button type="submit">Search</Button>
+        <Button type="submit">{t('adminOrg.searchButton')}</Button>
       </form>
 
       <FormAlert message={loadError} />
       {pendingOnPage > 0 ? (
-        <Alert variant="warning">{pendingOnPage} registration{pendingOnPage === 1 ? '' : 's'} awaiting review.</Alert>
+        <Alert variant="warning">{t('adminOrg.pending', { count: pendingOnPage })}</Alert>
       ) : null}
 
-      <Table<AdminOrganization> caption="Organisations matching the current filters, pending first" rows={data?.items ?? []}
+      <Table<AdminOrganization> caption={t('adminOrg.caption')} rows={data?.items ?? []}
         rowKey={(item) => item.id}
-        emptyMessage={data ? 'No organisations match these filters.' : loadError ? 'Organisations could not be loaded.' : 'Loading organisations…'}
+        emptyMessage={data ? t('adminOrg.noMatch') : loadError ? t('adminOrg.loadFailed') : t('adminOrg.loading')}
         columns={[
-          { key: 'name', header: 'Name', render: (item) => item.name },
-          { key: 'licence', header: 'Trade licence', render: (item) => <span className="font-mono">{item.registration_number}</span> },
-          { key: 'emirate', header: 'Emirate', render: (item) => item.emirate ?? '—' },
-          { key: 'kind', header: 'Type', render: (item) => KIND_LABELS[item.kind] },
-          { key: 'status', header: 'Status', render: (item) => <Badge variant={STATUS_BADGE[item.status]}>{STATUS_LABELS[item.status]}</Badge> },
-          { key: 'members', header: 'Members', render: (item) => item.member_count },
-          { key: 'records', header: 'Records', render: (item) => item.record_count },
+          { key: 'name', header: t('adminOrg.name'), render: (item) => item.name },
+          { key: 'licence', header: t('adminOrg.licence'), render: (item) => <LtrText className="font-mono">{item.registration_number}</LtrText> },
+          { key: 'emirate', header: t('adminOrg.emirate'), render: (item) => (item.emirate ? emirateLabel(item.emirate) : '—') },
+          { key: 'kind', header: t('adminOrg.type'), render: (item) => KIND_LABELS[item.kind] },
+          { key: 'status', header: t('adminOrg.status'), render: (item) => <Badge variant={STATUS_BADGE[item.status]}>{STATUS_LABELS[item.status]}</Badge> },
+          { key: 'members', header: t('adminOrg.members'), render: (item) => formatNumber(item.member_count) },
+          { key: 'records', header: t('adminOrg.records'), render: (item) => formatNumber(item.record_count) },
           {
-            key: 'actions', header: 'Actions',
+            key: 'actions', header: t('adminOrg.actions'),
             render: (item) => (
               <Button variant="ghost" size="sm" onClick={() => setSelectedId(item.id)}
-                aria-label={`${item.status === 'pending' ? 'Review' : 'Manage'} ${item.name}`}>
-                {item.status === 'pending' ? 'Review' : 'Manage'}
+                aria-label={item.status === 'pending' ? t('adminOrg.reviewName', { name: item.name }) : t('adminOrg.manageName', { name: item.name })}>
+                {item.status === 'pending' ? t('adminOrg.review') : t('adminOrg.manage')}
               </Button>
             ),
           },
@@ -139,6 +144,7 @@ export function AdminOrganizationsPage() {
 }
 
 function ManageOrganization({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => Promise<void> }) {
+  const t = useT()
   const [organization, setOrganization] = useState<AdminOrganizationDetail>()
   const [alert, setAlert] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -169,49 +175,48 @@ function ManageOrganization({ id, onClose, onChanged }: { id: string; onClose: (
   }
 
   if (!organization) {
-    return <Card title="Organisation">{alert ? <Alert variant="danger">{alert}</Alert> : <p className="text-ink-600">Loading…</p>}</Card>
+    return <Card title={t('adminOrg.organisation')}>{alert ? <Alert variant="danger">{alert}</Alert> : <p className="text-ink-600">{t('adminOrg.loadingShort')}</p>}</Card>
   }
 
   return (
-    <Card title={`Manage ${organization.name}`}
-      actions={<Button variant="ghost" size="sm" onClick={onClose}>Close</Button>}>
+    <Card title={t('adminOrg.manageName', { name: organization.name })}
+      actions={<Button variant="ghost" size="sm" onClick={onClose}>{t('adminOrg.close')}</Button>}>
       <div className="flex flex-col gap-6">
         <FormAlert message={alert} />
 
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant={STATUS_BADGE[organization.status]}>{STATUS_LABELS[organization.status]}</Badge>
           <span className="text-sm text-ink-600">
-            Registered {formatDay(organization.created_at)}
-            {organization.reviewed_at ? ` · last reviewed ${formatDay(organization.reviewed_at)}` : ''}
+            {t('adminOrg.registered', { date: formatDay(organization.created_at) })}
+            {organization.reviewed_at ? t('adminOrg.lastReviewed', { date: formatDay(organization.reviewed_at) }) : ''}
           </span>
         </div>
         {organization.status === 'rejected' ? (
-          <Alert variant="danger" title="Rejection reason">{organization.rejection_reason}</Alert>
+          <Alert variant="danger" title={t('adminOrg.rejectionReason')}>{organization.rejection_reason}</Alert>
         ) : null}
 
         <section aria-labelledby="review-heading" className="flex flex-col gap-3">
-          <h3 id="review-heading">Review</h3>
+          <h3 id="review-heading">{t('adminOrg.reviewHeading')}</h3>
           <p className="text-sm text-ink-600">
-            Check the business name, trade licence number and uploaded documents before approving. Approved members can add service
-            records; rejecting stops new records but keeps existing history.
+            {t('adminOrg.reviewBody')}
           </p>
           <div className="flex flex-wrap gap-3">
             {organization.status !== 'approved' ? (
               <Button loading={busy}
                 onClick={() => void act(() => http.post<AdminOrganizationDetail>(`/admin/organizations/${organization.id}/approve`)).catch(() => {})}>
-                Approve
+                {t('adminOrg.approve')}
               </Button>
             ) : null}
             {organization.status !== 'rejected' ? (
               <Button variant="secondary" onClick={() => setRejecting(true)}>
-                {organization.status === 'approved' ? 'Withdraw approval' : 'Reject'}
+                {organization.status === 'approved' ? t('adminOrg.withdraw') : t('adminOrg.reject')}
               </Button>
             ) : null}
           </div>
         </section>
 
         <section aria-labelledby="licence-documents-heading" className="flex flex-col gap-2">
-          <h3 id="licence-documents-heading">Licence documents</h3>
+          <h3 id="licence-documents-heading">{t('adminOrg.documents')}</h3>
           <DocumentList documents={organization.documents} path={documentsPath(organization.id, true)}
             onRemoved={(removed) => setOrganization((current) => current ? {
               ...current, documents: current.documents.map((file) => file.id === removed.id ? removed : file),
@@ -225,9 +230,9 @@ function ManageOrganization({ id, onClose, onChanged }: { id: string; onClose: (
 
         <div className="border-t border-ink-200 pt-4">
           <Button variant="danger" disabled={organization.documents.some((file) => !file.deleted_at || file.removal_pending)}
-            onClick={() => setDeleting(true)}>Delete organisation</Button>
+            onClick={() => setDeleting(true)}>{t('adminOrg.delete')}</Button>
           {organization.documents.some((file) => !file.deleted_at || file.removal_pending) ? (
-            <p className="mt-2 text-sm text-ink-600">Remove the licence documents before deleting the organisation.</p>
+            <p className="mt-2 text-sm text-ink-600">{t('adminOrg.removeDocsFirst')}</p>
           ) : null}
         </div>
       </div>
@@ -239,21 +244,19 @@ function ManageOrganization({ id, onClose, onChanged }: { id: string; onClose: (
           setRejecting(false)
         }} />
 
-      <Modal open={deleting} title={`Delete ${organization.name}?`} onClose={() => setDeleting(false)}
+      <Modal open={deleting} title={t('adminOrg.deleteTitle', { name: organization.name })} onClose={() => setDeleting(false)}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDeleting(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setDeleting(false)}>{t('ui.cancel')}</Button>
             <Button variant="danger" loading={busy} onClick={() => void act(async () => {
               await http.delete(`/admin/organizations/${organization.id}`)
               setDeleting(false)
               onClose()
-            }).catch(() => setDeleting(false))}>Delete permanently</Button>
+            }).catch(() => setDeleting(false))}>{t('adminOrg.deletePermanently')}</Button>
           </>
         }>
         <p>
-          This removes the organisation and its {organization.member_count} membership{organization.member_count === 1 ? '' : 's'}.
-          Member accounts stay. Its {organization.record_count} service record{organization.record_count === 1 ? '' : 's'} stay
-          on vehicle histories under the name &quot;{organization.name}&quot;. This cannot be undone.
+          {t('adminOrg.deleteBody', { members: organization.member_count, records: organization.record_count, name: organization.name })}
         </p>
       </Modal>
     </Card>
@@ -264,6 +267,7 @@ function EditDetails({ organization, onSave }: {
   organization: AdminOrganizationDetail
   onSave: (changes: Record<string, string>) => Promise<void>
 }) {
+  const t = useT()
   const [form, setForm] = useState(formFromOrganization(organization))
   const [errors, setErrors] = useState<FieldErrors<OrganizationField>>({})
 
@@ -283,10 +287,10 @@ function EditDetails({ organization, onSave }: {
 
   return (
     <section aria-labelledby="details-heading">
-      <h3 id="details-heading" className="mb-2">Details</h3>
+      <h3 id="details-heading" className="mb-2">{t('adminOrg.details')}</h3>
       <form noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
         <OrganizationFields form={form} errors={errors} onChange={setForm} />
-        <div className="sm:col-span-2"><Button type="submit" variant="secondary">Save details</Button></div>
+        <div className="sm:col-span-2"><Button type="submit" variant="secondary">{t('adminOrg.saveDetails')}</Button></div>
       </form>
     </section>
   )
@@ -299,6 +303,7 @@ function RejectModal({ open, organizationName, busy, onClose, onReject }: {
   onClose: () => void
   onReject: (reason: string) => Promise<void>
 }) {
+  const t = useT()
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string>()
 
@@ -315,16 +320,16 @@ function RejectModal({ open, organizationName, busy, onClose, onReject }: {
   }
 
   return (
-    <Modal open={open} title={`Reject ${organizationName}`} onClose={onClose}
+    <Modal open={open} title={t('adminOrg.rejectTitle', { name: organizationName })} onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="danger" loading={busy} onClick={() => void submit()}>Reject</Button>
+          <Button variant="secondary" onClick={onClose}>{t('ui.cancel')}</Button>
+          <Button variant="danger" loading={busy} onClick={() => void submit()}>{t('adminOrg.reject')}</Button>
         </>
       }>
-      <Textarea label="Reason shown to the business" required maxLength={REASON_MAX_LENGTH} value={reason} error={error}
+      <Textarea label={t('adminOrg.reasonLabel')} required maxLength={REASON_MAX_LENGTH} value={reason} error={error}
         onChange={(event) => setReason(event.target.value)}
-        hint="Say what to fix, e.g. the licence number does not match the document." />
+        hint={t('adminOrg.reasonHint')} />
     </Modal>
   )
 }
@@ -334,6 +339,7 @@ function CreateOrganization({ open, onClose, onCreated }: {
   onClose: () => void
   onCreated: (organization: AdminOrganizationDetail) => Promise<void>
 }) {
+  const t = useT()
   const [form, setForm] = useState(EMPTY_ORGANIZATION_FORM)
   const [errors, setErrors] = useState<FieldErrors<OrganizationField>>({})
   const [alert, setAlert] = useState<string>()
@@ -358,15 +364,15 @@ function CreateOrganization({ open, onClose, onCreated }: {
   }
 
   return (
-    <Modal open={open} title="Add organisation" onClose={onClose}
+    <Modal open={open} title={t('adminOrg.addTitle')} onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button loading={busy} onClick={() => void submit()}>Add and approve</Button>
+          <Button variant="secondary" onClick={onClose}>{t('ui.cancel')}</Button>
+          <Button loading={busy} onClick={() => void submit()}>{t('adminOrg.addApprove')}</Button>
         </>
       }>
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-ink-600">Organisations you add are approved straight away. Add their first entity admin from Members.</p>
+        <p className="text-sm text-ink-600">{t('adminOrg.addNote')}</p>
         <FormAlert message={alert} />
         <OrganizationFields form={form} errors={errors} onChange={setForm} />
       </div>
