@@ -1,0 +1,9 @@
+# Compose override for the e2e job (HA-07): every test signs in from the runner's single IP, so the
+# per-IP sign-in and sign-up throttles (doc/SECURITY.md) are raised for this throwaway stack only.
+# Usage: docker compose -f compose.yaml -f e2e/compose.e2e.yaml up --build -d
+services:
+  api:
+    environment:
+      LOGIN_ATTEMPTS_PER_IP: '10000'
+      LOGIN_FAILURES_PER_EMAIL: '1000'
+      SIGNUPS_PER_IP: '10000'

@@ -7,7 +7,8 @@
     "test:chromium": "playwright test --project=chromium",
     "test:firefox": "playwright test --project=firefox",
     "test:edge": "playwright test --project=msedge",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
