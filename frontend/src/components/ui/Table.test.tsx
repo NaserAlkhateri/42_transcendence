@@ -22,3 +22,10 @@ it('marks the sorted column with aria-sort', () => {
  expect(screen.getByRole('columnheader', {name:'Name'})).toHaveAttribute('aria-sort','ascending')
  expect(screen.getByRole('columnheader', {name:'Id'})).not.toHaveAttribute('aria-sort')
 })
+it('makes its scroll container the positioning context, so sr-only headers cannot widen the page', () => {
+ const columns = [{key:'show', header:<span className="sr-only">Records</span>, render:(row: {id:string}) => row.id}]
+ render(<Table caption="People" columns={columns} rows={[{id:'1'}]} rowKey={r=>r.id} />)
+ const scroller = screen.getByRole('table', {name:'People'}).parentElement
+ expect(scroller).toHaveClass('overflow-x-auto')
+ expect(scroller).toHaveClass('relative')
+})
