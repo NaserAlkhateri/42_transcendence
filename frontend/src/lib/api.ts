@@ -4,7 +4,7 @@
 // - Network failures and timeouts also become ApiError (status 0) so callers handle one error type.
 // - A 401 on any call except the initial session probe notifies the auth layer (session expired).
 
-import { t } from '../i18n/core'
+import { getLanguage, hasMessage, t } from '../i18n/core'
 
 const API_PREFIX = '/api/v1'
 const CSRF_COOKIE = 'sijil_csrf'
@@ -77,6 +77,9 @@ export function errorMessage(error: unknown): string {
     const first = error.details[0]?.message
     return first ? t('api.checkDetailsWith', { detail: first.replace(/^Value error, /, '') }) : t('api.checkDetails')
   }
+  // The API writes its messages in English. In Arabic, known error codes have their own text (i18n/messages/apiErrors).
+  const key = `apiError.${error.code}`
+  if (getLanguage() === 'ar' && hasMessage(key)) return t(key)
   return error.message
 }
 

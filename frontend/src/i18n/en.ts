@@ -1,6 +1,7 @@
 // English catalog (UK spelling, doc/UAE_MARKET.md). The source of every key: ar.ts must match it exactly.
 import { commonEn } from './messages/common'
 import type { Message } from './types'
+import { apiErrorsEn } from './messages/apiErrors'
 import { designSystemEn } from './messages/designSystem'
 import { auditEn } from './messages/audit'
 import { flagsEn } from './messages/flags'
@@ -22,6 +23,7 @@ import { importEn } from './messages/import'
 
 export const en = {
   ...commonEn,
+  ...apiErrorsEn,
   ...designSystemEn,
   ...auditEn,
   ...flagsEn,
