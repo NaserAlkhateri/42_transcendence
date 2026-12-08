@@ -79,6 +79,8 @@
     line-height: 1.7;
   }
   :lang(ar) :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.4; }
+  /* Keep underlines clear of the dots below Arabic letters. */
+  :lang(ar) :is(a, .underline) { text-underline-offset: 0.35em; }
   /* VINs, km, emails and codes keep their left-to-right order inside Arabic text. */
   bdi[dir='ltr'], [dir='ltr'].font-mono { unicode-bidi: isolate; }
 
