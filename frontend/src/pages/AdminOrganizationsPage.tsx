@@ -256,7 +256,8 @@ function ManageOrganization({ id, onClose, onChanged }: { id: string; onClose: (
           </>
         }>
         <p>
-          {t('adminOrg.deleteBody', { members: organization.member_count, records: organization.record_count, name: organization.name })}
+          {t('adminOrg.deleteMembers', { count: organization.member_count })}
+          {t('adminOrg.deleteRecords', { count: organization.record_count, name: organization.name })}
         </p>
       </Modal>
     </Card>
