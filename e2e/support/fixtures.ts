@@ -1,0 +1,53 @@
+import { test as base, expect, type Page } from '@playwright/test'
+
+import { ACCOUNTS, PASSWORD, type Account } from './data'
+
+type Fixtures = {
+  /** Console messages matching these patterns do not fail the test (for specs that provoke an error on purpose). */
+  allowedConsoleErrors: RegExp[]
+  /** Fails the test when the page logs a console error or throws an uncaught exception. */
+  consoleGuard: void
+  /** Signs the browser context in as a seeded demo account through the API (fast, no UI). */
+  loginAs: (account: Account) => Promise<void>
+}
+
+export const test = base.extend<Fixtures>({
+  allowedConsoleErrors: [[], { option: true }],
+  consoleGuard: [
+    async ({ page, allowedConsoleErrors }, use, testInfo) => {
+      const problems: string[] = []
+      page.on('console', (message) => {
+        if (message.type() !== 'error') return
+        const text = `${message.text()} (${message.location().url})`
+        if (!allowedConsoleErrors.some((pattern) => pattern.test(text))) problems.push(`console.error: ${text}`)
+      })
+      page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`))
+      await use()
+      if (problems.length) await testInfo.attach('console-errors', { body: problems.join('\n') })
+      expect(problems, 'the page logged errors').toEqual([])
+    },
+    { auto: true },
+  ],
+  loginAs: async ({ page }, use) => {
+    await use(async (account) => {
+      const csrf = await page.request.get('/api/v1/auth/csrf')
+      expect(csrf.ok()).toBeTruthy()
+      const { csrf_token } = (await csrf.json()) as { csrf_token: string }
+      const response = await page.request.post('/api/v1/auth/login', {
+        headers: { 'X-CSRF-Token': csrf_token },
+        data: { email: ACCOUNTS[account], password: PASSWORD },
+      })
+      expect(response.status(), `login as ${account}`).toBe(200)
+    })
+  },
+})
+
+export { expect }
+
+/** The header nav. On a phone it is behind the menu button, which this opens when needed. */
+export async function mainNav(page: Page) {
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const menu = nav.getByRole('button', { name: 'Open menu' })
+  if (await menu.isVisible()) await menu.click()
+  return nav
+}
