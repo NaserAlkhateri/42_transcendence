@@ -7,6 +7,8 @@ import { Spinner } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { AppLayout } from './layouts/AppLayout'
 import { LiveProvider } from './live/LiveProvider'
+import { LanguageProvider } from './i18n/LanguageProvider'
+import { useT } from './i18n/context'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RequireAuth, RequireGuest, RequireRole } from './routes/guards'
@@ -36,19 +38,22 @@ const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage').then((m) => (
 
 export function App() {
   return (
-    <ErrorBoundary>
-      <BrowserRouter>
-        <AuthProvider>
-          <LiveProvider><AppRoutes /></LiveProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </ErrorBoundary>
+    <LanguageProvider>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <AuthProvider>
+            <LiveProvider><AppRoutes /></LiveProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </ErrorBoundary>
+    </LanguageProvider>
   )
 }
 
 function PageLoading() {
+  const t = useT()
   return (
-    <div className="flex justify-center text-ink-600"><Spinner label="Loading page" /></div>
+    <div className="flex justify-center text-ink-600"><Spinner label={t('layout.loadingPage')} /></div>
   )
 }
 

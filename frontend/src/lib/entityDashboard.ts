@@ -5,6 +5,7 @@
 import type { MemberRole, Membership, User } from '../auth/auth-context'
 import type { OrganizationKind, OrganizationStatus } from './organizations'
 import type { RecordCategory } from './timeline'
+import { formatNumber, t } from '../i18n/core'
 
 export type ViewerRole = MemberRole | 'platform_admin'
 
@@ -128,7 +129,7 @@ export function hasDashboardFilters(filters: DashboardFilters): boolean {
 /** A date range the API would refuse (422): checked first so the user sees why. */
 export function dateRangeError(filters: Pick<DashboardFilters, 'dateFrom' | 'dateTo'>): string | undefined {
   return filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo
-    ? "Choose a date on or after the 'from' date."
+    ? t('validation.dateOrder')
     : undefined
 }
 
@@ -142,8 +143,6 @@ export function staffFilter(row: Pick<StaffActivity, 'staff_id' | 'full_name'>):
   return row.staff_id ? { staffId: row.staff_id, staff: '' } : { staffId: '', staff: row.full_name }
 }
 
-const count = new Intl.NumberFormat('en-GB')
-
 export function formatCount(value: number): string {
-  return count.format(value)
+  return formatNumber(value)
 }

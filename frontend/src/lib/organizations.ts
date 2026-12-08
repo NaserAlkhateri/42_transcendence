@@ -4,6 +4,7 @@
 import type { BadgeVariant } from '../components/ui'
 import type { MemberRole } from '../auth/auth-context'
 import type { LicenceDocument } from './licenceDocuments'
+import { formatDate, labels, t } from '../i18n/core'
 import type { FieldErrors } from './validation'
 
 export type OrganizationKind = 'workshop' | 'dealership'
@@ -14,12 +15,21 @@ export const EMIRATES = [
 ] as const
 export type Emirate = (typeof EMIRATES)[number]
 
-export const KIND_LABELS: Record<OrganizationKind, string> = { workshop: 'Workshop', dealership: 'Dealership' }
+export const KIND_LABELS: Record<OrganizationKind, string> = labels({ workshop: 'kind.workshop', dealership: 'kind.dealership' })
 
-export const STATUS_LABELS: Record<OrganizationStatus, string> = {
-  pending: 'Awaiting review',
-  approved: 'Approved',
-  rejected: 'Rejected',
+export const STATUS_LABELS: Record<OrganizationStatus, string> = labels({
+  pending: 'orgStatus.pending',
+  approved: 'orgStatus.approved',
+  rejected: 'orgStatus.rejected',
+})
+
+/** The emirate's name in the current language. The API value stays the English name. */
+export function emirateLabel(emirate: string): string {
+  return (EMIRATES as readonly string[]).includes(emirate) ? t(`emirate.${emirate as Emirate}`) : emirate
+}
+
+export function emirateOptions(): { value: Emirate; label: string }[] {
+  return EMIRATES.map((value) => ({ value, label: emirateLabel(value) }))
 }
 
 export const STATUS_BADGE: Record<OrganizationStatus, BadgeVariant> = {
@@ -95,20 +105,20 @@ export function validateOrganization(form: OrganizationForm): FieldErrors<Organi
   const errors: FieldErrors<OrganizationField> = {}
   const name = form.name.trim()
   const licence = form.registrationNumber.trim()
-  if (name.length < 2) errors.name = 'Enter the business name.'
-  else if (name.length > 200) errors.name = 'Use at most 200 characters.'
-  if (!form.kind) errors.kind = 'Choose workshop or dealership.'
-  if (licence.length < 3) errors.registrationNumber = 'Enter the trade licence number.'
-  else if (licence.length > 64) errors.registrationNumber = 'Use at most 64 characters.'
-  else if (!LICENCE_PATTERN.test(licence)) errors.registrationNumber = 'Use letters, digits, spaces, "-" or "/".'
-  if (!form.emirate) errors.emirate = 'Choose the emirate.'
+  if (name.length < 2) errors.name = t('validation.businessName')
+  else if (name.length > 200) errors.name = t('validation.atMost', { count: 200 })
+  if (!form.kind) errors.kind = t('validation.kind')
+  if (licence.length < 3) errors.registrationNumber = t('validation.licence')
+  else if (licence.length > 64) errors.registrationNumber = t('validation.atMost', { count: 64 })
+  else if (!LICENCE_PATTERN.test(licence)) errors.registrationNumber = t('validation.licencePattern')
+  if (!form.emirate) errors.emirate = t('validation.emirate')
   return errors
 }
 
 export function validateRejectionReason(reason: string): string | undefined {
   const value = reason.trim()
-  if (value.length < REASON_MIN_LENGTH) return 'Tell the business what to fix (at least 5 characters).'
-  if (value.length > REASON_MAX_LENGTH) return `Use at most ${REASON_MAX_LENGTH} characters.`
+  if (value.length < REASON_MIN_LENGTH) return t('validation.reason')
+  if (value.length > REASON_MAX_LENGTH) return t('validation.atMost', { count: REASON_MAX_LENGTH })
   return undefined
 }
 
@@ -138,5 +148,5 @@ export function formFromOrganization(organization: Organization): OrganizationFo
 /** "11 Apr 2026": day before month, as the UAE market guide asks. */
 export function formatDay(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return formatDate(iso, 'day')
 }

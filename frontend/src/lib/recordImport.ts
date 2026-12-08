@@ -5,6 +5,7 @@
 import { ApiError, api, errorMessage } from './api'
 import type { RecordCategory } from './timeline'
 import type { WorkCode } from './workCodes'
+import { labels, t, type MessageKey } from '../i18n'
 
 export type ImportFormat = 'csv' | 'json'
 export type ImportField = 'vin' | 'service_date' | 'odometer_km' | 'category' | 'work_codes' | 'notes'
@@ -55,14 +56,14 @@ export interface ImportResult {
   record_ids: string[]
 }
 
-export const FIELD_LABELS: Record<ImportField, string> = {
-  vin: 'VIN',
-  service_date: 'Service date',
-  odometer_km: 'Odometer',
-  category: 'Category',
-  work_codes: 'Work codes',
-  notes: 'Notes',
-}
+export const FIELD_LABELS: Record<ImportField, string> = labels({
+  vin: 'import.field.vin',
+  service_date: 'import.field.service_date',
+  odometer_km: 'import.field.odometer_km',
+  category: 'import.field.category',
+  work_codes: 'import.field.work_codes',
+  notes: 'import.field.notes',
+})
 
 const CONTENT_TYPES: Record<ImportFormat, string> = { csv: 'text/csv', json: 'application/json' }
 const CHECK_TIMEOUT_MS = 30_000
@@ -83,12 +84,12 @@ export type FileCheck = { ok: true; format: ImportFormat } | { ok: false; error:
 
 /** The checks the browser can make before sending anything. */
 export function checkImportFile(file: Pick<File, 'name' | 'type' | 'size'> | undefined): FileCheck {
-  if (!file) return { ok: false, error: 'Choose a CSV or JSON file.' }
+  if (!file) return { ok: false, error: t('import.check.none') }
   const format = importFormatOf(file)
-  if (!format) return { ok: false, error: 'Choose a .csv or .json file.' }
-  if (file.size === 0) return { ok: false, error: 'The file is empty. Choose a file with at least one record.' }
+  if (!format) return { ok: false, error: t('import.check.type') }
+  if (file.size === 0) return { ok: false, error: t('import.check.empty') }
   if (file.size > MAX_IMPORT_BYTES) {
-    return { ok: false, error: `The file is larger than 512 KB. Split it into files of at most ${MAX_IMPORT_ROWS} records.` }
+    return { ok: false, error: t('import.check.size', { rows: MAX_IMPORT_ROWS }) }
   }
   return { ok: true, format }
 }
@@ -124,22 +125,18 @@ export function rejectedImportReport(error: unknown): ImportReport | undefined {
   return Array.isArray(report.rows) && typeof report.total_rows === 'number' ? (report as ImportReport) : undefined
 }
 
-const FILE_ERROR_TITLES: Record<string, string> = {
-  unsupported_media_type: 'This type of file cannot be imported',
-  payload_too_large: 'The file is too large',
-  invalid_encoding: 'The file is not UTF-8 text',
-  empty_file: 'The file has no records',
-  invalid_csv: 'The CSV file could not be read',
-  invalid_json: 'The JSON file could not be read',
-  missing_columns: 'Required columns are missing',
-  duplicate_columns: 'A column appears more than once',
-  too_many_rows: 'The file has too many records',
-  organization_not_approved: 'Your organisation cannot add records yet',
+const FILE_ERROR_CODES = [
+  'unsupported_media_type', 'payload_too_large', 'invalid_encoding', 'empty_file', 'invalid_csv', 'invalid_json',
+  'missing_columns', 'duplicate_columns', 'too_many_rows', 'organization_not_approved',
+] as const
+
+function fileErrorTitle(code: string): string | undefined {
+  return (FILE_ERROR_CODES as readonly string[]).includes(code) ? t(`import.fileError.${code}` as MessageKey) : undefined
 }
 
 /** Title and message for an error about the whole file or the request (not one row). */
 export function describeImportError(error: unknown, fallbackTitle: string): { title: string; message: string } {
-  const title = error instanceof ApiError ? FILE_ERROR_TITLES[error.code] ?? fallbackTitle : fallbackTitle
+  const title = error instanceof ApiError ? fileErrorTitle(error.code) ?? fallbackTitle : fallbackTitle
   return { title, message: errorMessage(error) }
 }
 
@@ -158,7 +155,7 @@ function csvCell(value: string): string {
 export function csvTemplate(codes: readonly WorkCode[]): string {
   const example = [
     EXAMPLE_ROW.vin, EXAMPLE_ROW.service_date, EXAMPLE_ROW.odometer_km, EXAMPLE_ROW.category,
-    codes.slice(0, 2).map((code) => code.code).join(';'), 'Example row. Replace it with your own records.',
+    codes.slice(0, 2).map((code) => code.code).join(';'), t('import.templateNote'),
   ]
   const lines = [[...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS], example].map((cells) => cells.map(csvCell).join(','))
   return `${BOM}${lines.join('\r\n')}\r\n`

@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom'
 
 import { errorMessage, http } from './api'
 import { EMIRATES } from './organizations'
+import { formatDateTime as formatDateTimeIn, formatNumber, labels, t } from '../i18n/core'
 import type { CorrectionReason, RecordCategory } from './timeline'
 import { parseVinFragment } from './vin'
 
@@ -97,10 +98,10 @@ export interface ReviewPage<T> {
   page_size: number
 }
 
-export const FLAG_TYPE_LABELS: Record<FlagType, string> = {
-  rollback: 'Lower than an earlier reading',
-  backdated: 'Higher than a later reading',
-}
+export const FLAG_TYPE_LABELS: Record<FlagType, string> = labels({
+  rollback: 'flagType.rollback',
+  backdated: 'flagType.backdated',
+})
 
 // --- filters in the address ---------------------------------------------------------------------------------------
 
@@ -192,7 +193,7 @@ export function validateReviewFilters(filters: Record<string, string>): ReviewFi
     if (!vin.ok) errors.vin = vin.error
   }
   if (filters.date_from && filters.date_to && filters.date_from > filters.date_to) {
-    errors.date_to = 'Choose a date on or after the start date.'
+    errors.date_to = t('validation.dateAfterStart')
   }
   return errors
 }
@@ -201,10 +202,7 @@ export function validateReviewFilters(filters: Record<string, string>): ReviewFi
 
 /** 11/04/2026, 13:05 in UAE time: the table date format of doc/UAE_MARKET.md plus a 24-hour time. */
 export function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString('en-GB', {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
-    timeZone: 'Asia/Dubai',
-  })
+  return formatDateTimeIn(value, 'Asia/Dubai')
 }
 
 /** A short, readable rendering of one audit detail value. */
@@ -230,12 +228,10 @@ export function auditDetailLines(details: Record<string, unknown>): [string, str
   return lines
 }
 
-const count = new Intl.NumberFormat('en-GB')
-
 export function describeShown(page: number, pageSize: number, total: number, shown: number, what: string): string {
   const first = (page - 1) * pageSize + 1
-  const range = shown <= 1 ? count.format(first) : `${count.format(first)}–${count.format(first + shown - 1)}`
-  return `Showing ${range} of ${count.format(total)} ${what}`
+  const range = shown <= 1 ? formatNumber(first) : `${formatNumber(first)}–${formatNumber(first + shown - 1)}`
+  return t('range.items', { range, total: formatNumber(total), what })
 }
 
 // --- loading --------------------------------------------------------------------------------------------------------

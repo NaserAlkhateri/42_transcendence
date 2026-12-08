@@ -1,6 +1,7 @@
 // File downloads (AG-07). An export is fetched like any API call (session cookie, ApiError on failure), so the
 // page can show a spinner and the API's error message, then the file is handed to the browser to save.
 
+import { t } from '../i18n/core'
 import { ApiError, apiResponse } from './api'
 
 /** The file name from a Content-Disposition header, or `fallback`. Only a plain base name is kept. */
@@ -53,7 +54,7 @@ export async function downloadFile(path: string, { fallbackName, signal, timeout
     blob = await response.blob()
   } catch (error) {
     if (signal?.aborted) throw error
-    throw new ApiError(0, 'network_error', 'The download was interrupted. Please try again.')
+    throw new ApiError(0, 'network_error', t('api.downloadInterrupted'))
   }
   const filename = filenameFromDisposition(response.headers.get('Content-Disposition'), fallbackName)
   saveBlob(blob, filename)

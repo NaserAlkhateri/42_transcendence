@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { getLanguage } from '../i18n/core'
+import { useLanguage } from '../i18n/context'
 import { errorMessage, http } from './api'
 
 /** GET /api/v1/work-codes: the predefined work codes (backend/app/services/work_codes.py). */
@@ -26,6 +28,12 @@ export function humanizeWorkCode(code: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** The label in the current language: the backend sends both English and Arabic. */
+export function workCodeLabel(code: WorkCode | undefined, language = getLanguage()): string | undefined {
+  if (!code) return undefined
+  return language === 'ar' && code.label_ar ? code.label_ar : code.label
+}
+
 export function useWorkCodes(): { codes?: WorkCode[]; error?: string; label: (code: string) => string } {
   const [codes, setCodes] = useState<WorkCode[]>()
   const [error, setError] = useState<string>()
@@ -38,6 +46,7 @@ export function useWorkCodes(): { codes?: WorkCode[]; error?: string; label: (co
       active = false
     }
   }, [])
-  const label = (code: string) => codes?.find((item) => item.code === code)?.label ?? humanizeWorkCode(code)
+  const { language } = useLanguage()
+  const label = (code: string) => workCodeLabel(codes?.find((item) => item.code === code), language) ?? humanizeWorkCode(code)
   return { codes, error, label }
 }
