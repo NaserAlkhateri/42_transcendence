@@ -5,6 +5,8 @@ import { useAuth } from '../auth/auth-context'
 import { errorMessage } from '../lib/api'
 import { getWatchStatus, unwatchVin, watchVin } from '../lib/watchlist'
 import { Alert, Button, Spinner, buttonClass } from './ui'
+import { ltr } from '../i18n/core'
+import { useT } from '../i18n/context'
 
 type State = { status: 'loading' } | { status: 'ready'; watching: boolean } | { status: 'failed'; message: string }
 
@@ -12,6 +14,7 @@ type State = { status: 'loading' } | { status: 'ready'; watching: boolean } | { 
  *  to log in and brought back here. The live region announces the result so it is not a visual-only change. */
 export function WatchVinButton({ vin }: { vin: string }) {
   const { user } = useAuth()
+  const t = useT()
   const [state, setState] = useState<State>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -40,7 +43,7 @@ export function WatchVinButton({ vin }: { vin: string }) {
   if (!user) {
     return (
       <Link to="/login" state={{ from: `/vehicles/${vin}` }} className={buttonClass()}>
-        Log in to watch this VIN
+        {t('watch.loginToWatch')}
       </Link>
     )
   }
@@ -54,7 +57,7 @@ export function WatchVinButton({ vin }: { vin: string }) {
       else await watchVin(vin)
       if (!mounted.current) return
       setState({ status: 'ready', watching: !watching })
-      setMessage(watching ? `Stopped watching ${vin}.` : `Watching ${vin}. You will get an alert when a new record is added.`)
+      setMessage(watching ? t('watch.stopped', { vin: ltr(vin) }) : t('watch.started', { vin: ltr(vin) }))
     } catch (cause: unknown) {
       if (mounted.current) setError(errorMessage(cause))
     } finally {
@@ -65,7 +68,7 @@ export function WatchVinButton({ vin }: { vin: string }) {
   return (
     <div className="flex flex-col items-start gap-2">
       {state.status === 'loading' ? (
-        <Spinner label="Checking your watchlist" />
+        <Spinner label={t('watch.checking')} />
       ) : state.status === 'failed' ? (
         <Alert variant="danger">{state.message}</Alert>
       ) : (
@@ -75,16 +78,16 @@ export function WatchVinButton({ vin }: { vin: string }) {
           loading={busy}
           onClick={() => void toggle(state.watching)}
         >
-          {state.watching ? 'Stop watching' : 'Watch this VIN'}
+          {state.watching ? t('watch.stop') : t('watch.watch')}
         </Button>
       )}
       {state.status === 'ready' && state.watching ? (
         <p className="text-sm text-ink-600">
-          This VIN is on your{' '}
+          {t('watch.onListBefore')}
           <Link to="/watchlist" className="text-brand-800 underline">
-            watchlist
+            {t('watch.onListLink')}
           </Link>
-          . You can switch its alerts off there.
+          {t('watch.onListAfter')}
         </p>
       ) : null}
       {error ? <Alert variant="danger">{error}</Alert> : null}

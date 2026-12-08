@@ -139,6 +139,13 @@ export function formatDateTime(value: Date | string | number, timeZone = 'Asia/D
   return formatDate(value, 'dateTime', timeZone, language)
 }
 
+/** A VIN, km value, email or code inside a translated sentence: wrapped in Unicode isolates (LRI…PDI) in Arabic so
+ *  it keeps its left-to-right order. English text is returned unchanged. In JSX prefer <LtrText>. */
+export function ltr(value: string | number, language: Language = current): string {
+  const text = String(value)
+  return language === 'ar' ? `\u2066${text}\u2069` : text
+}
+
 // --- lookup --------------------------------------------------------------------------------------------------------
 
 export type Params = Record<string, string | number>

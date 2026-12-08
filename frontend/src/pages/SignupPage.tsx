@@ -7,11 +7,13 @@ import { FormAlert, TextField, Button } from '../components/ui'
 import { errorMessage, serverFieldErrors } from '../lib/api'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, validateSignup, type FieldErrors } from '../lib/validation'
+import { useT } from '../i18n/context'
 
 type Field = 'email' | 'password' | 'fullName'
 
 export function SignupPage() {
-  useDocumentTitle('Sign up')
+  const t = useT()
+  useDocumentTitle(t('auth.signupDocTitle'))
   const { signup } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '', fullName: '' })
@@ -43,22 +45,22 @@ export function SignupPage() {
 
   return (
     <section className="mx-auto w-full max-w-md">
-      <h1 className="mb-6">Create an account</h1>
+      <h1 className="mb-6">{t('auth.signupTitle')}</h1>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormAlert message={alert} />
-        <TextField label="Full name" autoComplete="name" maxLength={120} required
+        <TextField label={t('auth.fullName')} autoComplete="name" maxLength={120} required
           value={form.fullName} onChange={update('fullName')} error={errors.fullName} />
-        <TextField label="Email" type="email" autoComplete="email" maxLength={320} required
+        <TextField label={t('auth.email')} type="email" dir="ltr" autoComplete="email" maxLength={320} required
           value={form.email} onChange={update('email')} error={errors.email} />
-        <TextField label="Password" type="password" autoComplete="new-password" required
+        <TextField label={t('auth.password')} type="password" autoComplete="new-password" required
           minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH}
-          hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+          hint={t('auth.passwordHint', { count: PASSWORD_MIN_LENGTH })}
           value={form.password} onChange={update('password')} error={errors.password} />
-        <LegalNotice action="creating an account" />
-        <Button type="submit" loading={busy}>Sign up</Button>
+        <LegalNotice action={t('auth.creatingAccount')} />
+        <Button type="submit" loading={busy}>{t('auth.signupButton')}</Button>
       </form>
       <p className="mt-4 text-sm text-ink-600">
-        Already have an account? <Link className="text-brand-800 underline" to="/login">Log in</Link>
+        {t('auth.haveAccount')} <Link className="text-brand-800 underline" to="/login">{t('auth.loginLink')}</Link>
       </p>
     </section>
   )

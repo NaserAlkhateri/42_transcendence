@@ -1,10 +1,18 @@
 // English catalog (UK spelling, doc/UAE_MARKET.md). The source of every key: ar.ts must match it exactly.
 import { commonEn } from './messages/common'
 import type { Message } from './types'
+import { timelineEn } from './messages/timeline'
+import { watchlistEn } from './messages/watchlist'
+import { profileEn } from './messages/profile'
+import { authEn } from './messages/auth'
 import { importEn } from './messages/import'
 
 export const en = {
   ...commonEn,
+  ...timelineEn,
+  ...watchlistEn,
+  ...profileEn,
+  ...authEn,
   ...importEn,
 } as const satisfies Record<string, Message>
 
