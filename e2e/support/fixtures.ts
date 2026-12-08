@@ -63,7 +63,11 @@ export { expect }
 /** The header nav. On a phone it is behind the menu button, which this opens when needed. */
 export async function mainNav(page: Page) {
   const nav = page.getByRole('navigation', { name: 'Main' })
-  const menu = nav.getByRole('button', { name: 'Open menu' })
-  if (await menu.isVisible()) await menu.click()
+  const width = page.viewportSize()?.width ?? 1280
+  if (width < 640) {
+    // Below Tailwind's sm breakpoint the links sit behind the menu button, which appears once the session is known.
+    const menu = nav.getByRole('button', { name: 'Open menu' })
+    await menu.click()
+  }
   return nav
 }
