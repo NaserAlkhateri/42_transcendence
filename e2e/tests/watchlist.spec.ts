@@ -14,7 +14,8 @@ test.describe('watchlist', () => {
     await expect(table.getByRole('row', { name: new RegExp(VINS.clean) })).toBeVisible()
     const alerts = page.getByRole('checkbox', { name: `Alerts for ${VINS.clean}` })
     await expect(alerts).toBeChecked()
-    await alerts.uncheck()
+    // Controlled checkbox: it flips once the server confirms (PATCH + refetch), so click and wait instead of uncheck().
+    await alerts.click()
     await expect(alerts).not.toBeChecked()
     await page.reload()
     await expect(page.getByRole('checkbox', { name: `Alerts for ${VINS.clean}` })).not.toBeChecked()
