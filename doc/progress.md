@@ -1,6 +1,6 @@
 # Sijil - Progress
 
-Last updated: 2026-12-01 (HA-04 watchlist, HA-05 admin review and HA-06 entity dashboard merged; VE-08 CI merged, PR #27).
+Last updated: 2026-12-08 (HA-07 Playwright e2e suite and Chrome/Firefox/Edge testing in review; before that HA-04 to HA-06 and VE-08 merged).
 
 Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 
@@ -18,6 +18,7 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 - **NA-05 partner API is merged**: six key-authenticated endpoints at `/api/partner/v1` (vehicle summary and history, watchlist GET/POST/PUT/DELETE), admin-issued and revocable keys, per-key rate limiting with 429, and partner docs (`doc/PARTNER_API.md`, `/api/partner/v1/docs`). All eight Public API checklist items are ticked; it still needs a peer review and Naser's PO sign-off.
 - **NA-04 members and staff accounts is merged**: entity admins add and remove members, create staff accounts with a temporary password, and assign entity roles. With NA-03 + NA-04, all four Organization-system checklist items are ticked; the module still needs a peer review and Naser's PO sign-off.
 - On `main` (with NA-03): backend 172 tests, frontend 119 tests, lint and build clean. With NA-04: backend 186, frontend 125. With NA-05: backend 209, frontend 130. With NA-06: backend 229, frontend 136. With NA-07: frontend 146. With AG-06 + AG-07: backend 518, frontend 261. With VE-01 to VE-05: backend 531, frontend 265. With HA-04 to HA-06: backend 654, frontend 315.
+- **HA-07 is in review** (branch `HA-07-e2e-browsers`): a Playwright suite in `e2e/` covers every feature in Chrome, Firefox and Edge, and CI runs it against the Compose stack. Browser versions, the results matrix and known differences (native date picker, PDF viewer) are in [`BROWSERS.md`](BROWSERS.md). Edge still needs its first CI run or a manual pass before the Additional browsers module is signed off.
 - **Module points earned so far: 0.** Checklists are ticked for Frameworks (HA-01 + AG-01), ORM (AG-01), Advanced permissions (NA-02) and Custom design system (HA-02); each still needs Naser's PO sign-off.
 
 ## Card status
@@ -32,6 +33,7 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 | HA-02 Custom design system | Hassan | Done | Follow-ups for HA-08 are on the Trello card |
 | HA-04 Watchlist | Hassan | Done | PR #30. `/api/v1/me/watchlist` (watch any valid VIN, alerts on/off, unwatch); Watch button on `/vehicles/:vin` and the `/watchlist` page. Alerts reuse the VE-05 pipeline. |
 | HA-05 Admin review queue and audit log | Hassan | Done | PR #31. Read-only, platform admins: `/admin/flags` (mileage-flagged readings, corrections as the dispute trail) and `/admin/audit` (filterable audit log, credential-like keys redacted). |
+| HA-07 Playwright e2e and Chrome/Firefox/Edge testing | Hassan | Review | Branch `HA-07-e2e-browsers`. `e2e/` Playwright suite (35 tests, role/label locators, console-error guard) in Chromium, Firefox, Edge and a 375 px phone project; CI `e2e` job on the Compose stack. Local run against the real backend: Chromium 35/35, phone 4/4, Firefox 35/35; Edge blocked by group policy on the test PC, runs in CI. Fixed a 106 px sideways scroll at 375 px (dashboard table). Results and limitations: [`BROWSERS.md`](BROWSERS.md). |
 | HA-06 Entity dashboard | Hassan | Done | PR #32. `/organizations/:id/dashboard` (`/dashboard` opens the first approved organisation): totals, your own submissions, per-staff activity for entity admins, records list filtered by `staff_id`. |
 | VE-01 Architecture and contracts | Veronika | Done | Was BU-01 (Burhan). Repository/API decisions in `doc/ARCHITECTURE.md`; WebSocket v1 in `contracts/websocket.asyncapi.json`; contract tests in `backend/tests/test_contracts.py` |
 | VE-02 Docker Compose, Caddy, HTTPS | Veronika | Done | `docker compose up --build -d` runs migrations, seed and the HTTPS stack. See the [README](../README.md#instructions). |

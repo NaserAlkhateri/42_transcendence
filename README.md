@@ -153,6 +153,8 @@ Each module owner adds how their module is built and how to demonstrate it. API 
 - **Bulk operations:** importing up to 500 rows at once, and selecting rows on the search page to export them together.
 - **Demo:** on `/workshop/records/import`, download the template, check a file that contains errors, fix it and import it. Then export the new records from `/workshop/records`.
 
+**Support for additional browsers (HA-07, Hassan):** Sijil is tested in Chrome, Firefox and Edge, plus a 375 px phone viewport, with one Playwright suite in [`e2e/`](e2e). It covers VIN lookup, sign-up and login, role guards, the watchlist, record submission with mileage flags and corrections, the entity dashboard, the admin pages, search, CSV export and import, the PDF report, the legal pages, keyboard focus and mobile layout. CI runs it against the Compose stack on every pull request. To run it: start the stack, then `cd e2e && npm ci && npx playwright install chromium firefox && E2E_BASE_URL=https://localhost E2E_DEMO_PASSWORD=<SEED_DEMO_PASSWORD> npx playwright test`. Versions, results and known browser differences (native date picker, PDF viewer, Edge under group policy) are in [`doc/BROWSERS.md`](doc/BROWSERS.md).
+
 ## Mandatory submission checklist
 - [ ] Responsive, accessible frontend; backend and database; secure signup/login with salted/hashed passwords.
 - [ ] Multi-user concurrency works, with live updates over WebSocket; frontend/backend validation; HTTPS for **all** external API traffic.
