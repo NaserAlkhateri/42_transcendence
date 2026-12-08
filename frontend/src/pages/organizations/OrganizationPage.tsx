@@ -23,6 +23,7 @@ import {
 import { ROLE_LABELS } from '../../lib/roles'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import type { FieldErrors } from '../../lib/validation'
+import { t as translate } from '../../i18n/core'
 import { useT } from '../../i18n/context'
 import { LtrText } from '../../i18n/LtrText'
 
@@ -45,7 +46,7 @@ export function OrganizationPage() {
       if (signal?.aborted) return
       setLoadError(
         error instanceof ApiError && (error.status === 403 || error.status === 404)
-          ? t('org.notFound')
+          ? translate('org.notFound')
           : errorMessage(error),
       )
     }

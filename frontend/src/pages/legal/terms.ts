@@ -100,6 +100,7 @@ export const TERMS_OF_SERVICE: BilingualDocument = {
         heading: 'Changes to these terms',
         paragraphs: [
           'These terms may change as Sijil changes. The date at the top shows the latest version. Continuing to use Sijil after a change means you accept the new terms.',
+          'Sijil and these terms are available in English and Arabic. Both versions say the same thing; if a translation is unclear, contact the platform admins (see “Contact”).',
         ],
       },
       {
@@ -209,6 +210,7 @@ export const TERMS_OF_SERVICE: BilingualDocument = {
         heading: 'التغييرات على هذه الشروط',
         paragraphs: [
           'قد تتغير هذه الشروط مع تغير سجل. ويوضح التاريخ في أعلى الصفحة أحدث نسخة. واستمرارك في استخدام سجل بعد أي تغيير يعني قبولك الشروط الجديدة.',
+          'تتوفر سجل وهذه الشروط باللغتين العربية والإنجليزية، وتحمل النسختان المعنى نفسه. وإذا كانت الترجمة غير واضحة، تواصل مع مسؤولي المنصة (انظر «التواصل»).',
         ],
       },
       {
