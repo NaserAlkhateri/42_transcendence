@@ -9,6 +9,8 @@ type Fixtures = {
   consoleGuard: void
   /** Signs the browser context in as a seeded demo account through the API (fast, no UI). */
   loginAs: (account: Account) => Promise<void>
+  /** Creates and signs in a brand-new consumer through the API, so tests that change user data never collide. */
+  freshConsumer: () => Promise<{ email: string; password: string }>
 }
 
 export const test = base.extend<Fixtures>({
@@ -38,6 +40,20 @@ export const test = base.extend<Fixtures>({
         data: { email: ACCOUNTS[account], password: PASSWORD },
       })
       expect(response.status(), `login as ${account}`).toBe(200)
+    })
+  },
+  freshConsumer: async ({ page }, use, testInfo) => {
+    await use(async () => {
+      const email = `e2e.${testInfo.project.name}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.com`
+      const password = 'E2e-password-123'
+      const csrf = await page.request.get('/api/v1/auth/csrf')
+      const { csrf_token } = (await csrf.json()) as { csrf_token: string }
+      const response = await page.request.post('/api/v1/auth/signup', {
+        headers: { 'X-CSRF-Token': csrf_token },
+        data: { email, password, full_name: 'E2E Consumer' },
+      })
+      expect(response.status(), 'signup').toBeLessThan(300)
+      return { email, password }
     })
   },
 })

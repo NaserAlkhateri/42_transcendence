@@ -36,6 +36,7 @@ export const S = {
     corrected: 'Corrected',
     downloadPdf: 'Download report (PDF)',
     watch: 'Watch this VIN',
+    guestWatch: 'Log in to watch this VIN',
     stopWatching: 'Stop watching',
     noHistoryHint: 'No approved workshop has recorded a service',
   },
