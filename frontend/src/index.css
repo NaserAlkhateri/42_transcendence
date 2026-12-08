@@ -71,6 +71,17 @@
   h2 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; }
   h3 { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; }
 
+  /* Arabic (HA-03): offline system Arabic faces first, no negative letter spacing (it breaks joined letters),
+     and a little more line height for the taller Arabic glyphs. Layout mirroring comes from dir="rtl" on <html>
+     plus logical utilities (ms-/me-/ps-/pe-/start-/end-), see doc/I18N.md. */
+  :lang(ar) {
+    font-family: 'Segoe UI', 'Noto Sans Arabic', 'Geeza Pro', Tahoma, system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  :lang(ar) :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.4; }
+  /* VINs, km, emails and codes keep their left-to-right order inside Arabic text. */
+  bdi[dir='ltr'], [dir='ltr'].font-mono { unicode-bidi: isolate; }
+
   /* One visible focus style everywhere (keyboard users) */
   :focus-visible {
     outline: 2px solid var(--color-brand-600);
