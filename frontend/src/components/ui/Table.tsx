@@ -11,6 +11,6 @@ export function Table<T>({caption, columns, rows, rowKey, emptyMessage}: TablePr
  return <div className="relative overflow-x-auto rounded-card border border-ink-200 bg-white"><table className="w-full text-start text-sm">
   <caption className="sr-only">{caption}</caption><thead className="bg-ink-100 text-ink-700"><tr>{columns.map(c=><th key={c.key} scope="col" aria-sort={c.sort} className="px-3 py-3 text-start">{c.header}</th>)}</tr></thead>
   <tbody>{rows.map(row=><tr key={rowKey(row)} className="border-t border-ink-100">{columns.map(c=><td key={c.key} className="px-3 py-3">{c.render(row)}</td>)}</tr>)}
-   {!rows.length && <tr><td colSpan={columns.length}><EmptyState title={emptyMessage ?? t('ui.noResults')} /></td></tr>}
+   {!rows.length && <tr><td colSpan={columns.length}><EmptyState headingLevel="none" title={emptyMessage ?? t('ui.noResults')} /></td></tr>}
   </tbody></table></div>
 }

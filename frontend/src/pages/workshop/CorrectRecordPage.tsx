@@ -109,7 +109,7 @@ function Corrections({ organizations }: { organizations: Membership[] }) {
 
       {found ? (
         found.records.length === 0 ? (
-          <EmptyState title={t('correct.none')} />
+          <EmptyState headingLevel={2} title={t('correct.none')} />
         ) : (
           <Table<OrgRecord>
             caption={t('correct.caption', { vin: ltr(found.vin) })}
