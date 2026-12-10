@@ -1,28 +1,26 @@
 import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
-import { isLanguage } from '../../i18n/core'
-import { useLanguage } from '../../i18n/context'
+import { Button, Icon, PageHeader } from '../../components/ui'
+import { isLanguage, t as translate } from '../../i18n/core'
+import { useLanguage, useT } from '../../i18n/context'
+import type { MessageKey } from '../../i18n/en'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import type { BilingualDocument, LegalLanguage } from './types'
 
-const LANGUAGE_LABELS: Record<LegalLanguage, { label: string; switchTo: string }> = {
-  en: { label: 'English', switchTo: 'Read in English' },
-  ar: { label: 'العربية', switchTo: 'اقرأ بالعربية' },
-}
-
-const UPDATED_LABEL: Record<LegalLanguage, string> = { en: 'Last updated: ', ar: 'آخر تحديث: ' }
-const CONTENTS_LABEL: Record<LegalLanguage, string> = { en: 'Contents', ar: 'المحتويات' }
-
 /** One legal document in English or Arabic. It follows the app-wide language (HA-03). A link can still point
  *  straight at the Arabic text with ?lang=ar: opening it switches the whole app to Arabic, and the address keeps
- *  ?lang=ar while the page is in Arabic so it can be shared. */
+ *  ?lang=ar while the page is in Arabic so it can be shared.
+ *
+ *  Layout: the title, date and introduction on top; then the text on a white sheet kept to a readable line length,
+ *  with the contents beside it (sticky) on wide screens and above it on narrow ones. */
 export function LegalPage({ document: bilingual, otherPage }: {
   document: BilingualDocument
-  otherPage: { to: string; label: Record<LegalLanguage, string> }
+  otherPage: { to: string; label: MessageKey }
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { language, setLanguage } = useLanguage()
+  const t = useT()
   const requested = searchParams.get('lang')
 
   // ?lang= in the address (a shared link, or the link at the bottom of the other document) wins.
@@ -48,58 +46,75 @@ export function LegalPage({ document: bilingual, otherPage }: {
   useDocumentTitle(doc.title)
 
   return (
-    <article lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1>{doc.title}</h1>
-          <button
-            type="button"
-            lang={other}
-            className="text-sm font-medium text-brand-800 underline"
-            onClick={() => setLanguage(other)}
-          >
-            {LANGUAGE_LABELS[other].switchTo}
-          </button>
+    <article lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}
+      className="mx-auto grid w-full max-w-5xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-x-10">
+      <header className="flex flex-col gap-5 lg:col-span-2">
+        <PageHeader
+          title={doc.title}
+          meta={
+            <p className="flex items-center gap-1.5 text-sm text-ink-600">
+              <Icon name="calendar" size={16} className="shrink-0 text-ink-500" />
+              {t('legal.updated', { date: doc.updated })}
+            </p>
+          }
+          actions={
+            // Offered in the other language, so a reader who cannot read this one still finds it.
+            <Button variant="secondary" icon="globe" lang={other} onClick={() => setLanguage(other)}>
+              {translate('legal.readIn', undefined, other)}
+            </Button>
+          }
+        />
+        <div className="flex max-w-[72ch] flex-col gap-3 text-[1.0625rem] leading-7 text-ink-700">
+          {doc.intro.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         </div>
-        <p className="text-sm text-ink-600">
-          {UPDATED_LABEL[language]}
-          {doc.updated}
-        </p>
-        {doc.intro.map((paragraph) => (
-          <p key={paragraph} className="text-ink-800">{paragraph}</p>
-        ))}
       </header>
 
-      <nav aria-label={CONTENTS_LABEL[language]} className="rounded-card border border-ink-200 bg-white p-4">
-        <h2 className="mb-2 text-base">{CONTENTS_LABEL[language]}</h2>
-        <ol className="list-decimal space-y-1 ps-5 text-sm">
-          {doc.sections.map((section) => (
-            <li key={section.id}>
-              <a className="text-brand-800 underline" href={`#${section.id}`}>{section.heading}</a>
+      <nav aria-label={t('legal.contents')}
+        className="rounded-card border border-ink-200 bg-white p-4 sm:p-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto">
+        <h2 className="text-[0.9375rem] leading-6">{t('legal.contents')}</h2>
+        <ol className="mt-3 text-sm sm:columns-2 sm:gap-6 lg:columns-1">
+          {doc.sections.map((section, index) => (
+            <li key={section.id} className="break-inside-avoid">
+              <a href={`#${section.id}`}
+                className="-mx-2 flex gap-2.5 rounded-control px-2 py-1.5 text-ink-700 transition-colors hover:bg-ink-100 hover:text-ink-900">
+                {/* The list is already numbered for screen readers; the visible number matches the section's. */}
+                <span aria-hidden="true" className="w-5 shrink-0 text-ink-500 tabular-nums">{index + 1}</span>
+                <span className="min-w-0">{section.heading}</span>
+              </a>
             </li>
           ))}
         </ol>
       </nav>
 
-      {doc.sections.map((section, index) => (
-        <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} className="flex scroll-mt-20 flex-col gap-3">
-          <h2 id={`${section.id}-heading`}>{index + 1}. {section.heading}</h2>
-          {section.paragraphs?.map((paragraph) => (
-            <p key={paragraph} className="text-ink-800">{paragraph}</p>
+      <div className="rounded-card border border-ink-200 bg-white px-5 py-6 sm:px-10 sm:py-10 lg:col-start-1 lg:row-start-2">
+        <div className="flex max-w-[72ch] flex-col divide-y divide-ink-100">
+          {doc.sections.map((section, index) => (
+            <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`}
+              className="flex scroll-mt-4 flex-col gap-3 py-8 first:pt-0 last:pb-0">
+              <h2 id={`${section.id}-heading`} className="flex gap-3">
+                <span className="shrink-0 text-ink-500 tabular-nums">{index + 1}.</span>{' '}
+                <span className="min-w-0">{section.heading}</span>
+              </h2>
+              {section.paragraphs?.map((paragraph) => (
+                <p key={paragraph} className="leading-7 text-ink-800">{paragraph}</p>
+              ))}
+              {section.items ? (
+                <ul className="flex list-disc flex-col gap-2 ps-5 leading-7 text-ink-800 marker:text-brand-600">
+                  {section.items.map((item) => <li key={item} className="ps-1">{item}</li>)}
+                </ul>
+              ) : null}
+            </section>
           ))}
-          {section.items ? (
-            <ul className="list-disc space-y-1 ps-5 text-ink-800">
-              {section.items.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          ) : null}
-        </section>
-      ))}
+        </div>
 
-      <p className="border-t border-ink-200 pt-4 text-sm text-ink-600">
-        <Link className="text-brand-800 underline" to={language === 'ar' ? `${otherPage.to}?lang=ar` : otherPage.to}>
-          {otherPage.label[language]}
-        </Link>
-      </p>
+        <p className="mt-10 border-t border-ink-200 pt-6">
+          <Link to={language === 'ar' ? `${otherPage.to}?lang=ar` : otherPage.to}
+            className="inline-flex items-center gap-2 rounded-control font-semibold text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline">
+            <Icon name="document" size={18} className="shrink-0" />
+            {t(otherPage.label)}
+          </Link>
+        </p>
+      </div>
     </article>
   )
 }

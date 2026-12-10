@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cx } from './cx'
 import { EmptyState } from './EmptyState'
 import { useT } from '../../i18n/context'
@@ -27,9 +27,25 @@ export interface TableProps<T> {
  *  screen readers. Every digit is tabular so columns of numbers line up. */
 export function Table<T>({ caption, columns, rows, rowKey, emptyMessage }: TableProps<T>) {
   const t = useT()
+  const scroller = useRef<HTMLDivElement>(null)
+  const [scrolls, setScrolls] = useState(false)
+  // While the table is wider than its box (phones, long values), the box takes keyboard focus so the arrow keys can
+  // scroll it. The observer follows the box and the table, so new rows or a resized window update it.
+  useEffect(() => {
+    const box = scroller.current
+    if (!box) return
+    const update = () => setScrolls(box.scrollWidth > box.clientWidth + 1)
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(box)
+    const table = box.querySelector('table')
+    if (table) observer.observe(table)
+    return () => observer.disconnect()
+  }, [])
   // `relative`: an absolutely positioned child (an sr-only header) must be clipped by this scroller, not widen the page.
   return (
-    <div className="relative overflow-x-auto rounded-card border border-ink-200 bg-white">
+    <div ref={scroller} tabIndex={scrolls ? 0 : undefined} className="relative overflow-x-auto rounded-card border border-ink-200 bg-white">
       <table className="w-full text-start text-sm tabular-nums">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-ink-50 text-ink-600">

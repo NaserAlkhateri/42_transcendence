@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
-import { Alert, Modal } from './ui'
+import { Alert, Icon, Modal } from './ui'
 import { useT } from '../i18n/context'
 import { LtrText } from '../i18n/LtrText'
+
+/** The preview sits on a light frame so a white page or a transparent image still shows its edges. */
+const FRAME = 'overflow-hidden rounded-control border border-ink-200 bg-ink-50 p-2'
 
 function PdfPreview({ blob }: { blob: Blob }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -39,9 +42,16 @@ function PdfPreview({ blob }: { blob: Blob }) {
 
   if (failed) return <Alert variant="warning">{t('docs.pdfUnavailable')}</Alert>
   return <>
-    {!ready ? <p role="status">{t('docs.rendering')}</p> : null}
-    <canvas ref={canvas} hidden={!ready} role="img" aria-label={t('docs.firstPage')} className="h-auto w-full" />
-    {ready ? <p className="mt-2 text-sm">{t('docs.firstPageNote')}</p> : null}
+    {!ready ? (
+      <p role="status" className={`${FRAME} flex items-center justify-center gap-2 py-16 text-sm text-ink-600`}>
+        <span aria-hidden="true" className="size-4 rounded-full border-2 border-current border-e-transparent motion-safe:animate-spin" />
+        {t('docs.rendering')}
+      </p>
+    ) : null}
+    <div hidden={!ready} className={FRAME}>
+      <canvas ref={canvas} role="img" aria-label={t('docs.firstPage')} className="mx-auto h-auto w-full bg-white" />
+    </div>
+    {ready ? <p className="mt-3 flex items-start gap-2 text-sm text-ink-600"><Icon name="info" size={16} className="mt-0.5 shrink-0" />{t('docs.firstPageNote')}</p> : null}
   </>
 }
 
@@ -53,13 +63,20 @@ function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
     if (ref.current) ref.current.src = url
     return () => URL.revokeObjectURL(url)
   }, [blob])
-  return <img ref={ref} alt={t('docs.imageAlt', { name })} className="max-h-[65dvh] w-full object-contain" />
+  return (
+    <div className={FRAME}>
+      <img ref={ref} alt={t('docs.imageAlt', { name })} className="mx-auto max-h-[60dvh] w-full object-contain" />
+    </div>
+  )
 }
 
 export function DocumentPreview({ name, blob, onClose }: { name: string; blob: Blob; onClose: () => void }) {
   const t = useT()
   return <Modal open title={t('docs.previewTitle')} onClose={onClose}>
-    <p className="mb-3 break-all"><LtrText>{name}</LtrText></p>
+    <p className="mb-3 flex items-start gap-2 text-sm font-medium text-ink-800">
+      <Icon name="document" size={18} className="mt-0.5 shrink-0 text-ink-500" />
+      <LtrText className="min-w-0 break-all">{name}</LtrText>
+    </p>
     {blob.type === 'application/pdf' ? <PdfPreview blob={blob} /> : <ImagePreview blob={blob} name={name} />}
   </Modal>
 }

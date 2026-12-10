@@ -3,6 +3,7 @@ import type { Translation } from '../types'
 
 export const usersEn = {
   "users.title": "Users",
+  "users.intro": "Find any account to change its platform role or status, reset a forgotten password or delete it.",
   "users.search": "Search by name or email",
   "users.role": "Role",
   "users.allRoles": "All roles",
@@ -46,6 +47,7 @@ export const usersEn = {
 
 export const usersAr: Translation<typeof usersEn> = {
   "users.title": "المستخدمون",
+  "users.intro": "ابحث عن أي حساب لتغيير دوره في المنصة أو حالته، أو لإعادة تعيين كلمة مرور منسية، أو لحذفه.",
   "users.search": "البحث بالاسم أو البريد الإلكتروني",
   "users.role": "الدور",
   "users.allRoles": "جميع الأدوار",

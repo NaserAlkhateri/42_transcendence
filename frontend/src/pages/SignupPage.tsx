@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { LegalNotice } from '../components/LegalNotice'
 import { useAuth } from '../auth/auth-context'
-import { FormAlert, TextField, Button, useFocusFirstInvalid } from '../components/ui'
+import { FormAlert, TextField, Button, PageHeader, useFocusFirstInvalid } from '../components/ui'
 import { errorMessage, serverFieldErrors } from '../lib/api'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, validateSignup, type FieldErrors } from '../lib/validation'
 import { useT } from '../i18n/context'
+import { AUTH_LINK, AuthLayout } from './LoginPage'
 
 type Field = 'email' | 'password' | 'fullName'
 
@@ -47,9 +48,11 @@ export function SignupPage() {
     setForm((current) => ({ ...current, [field]: event.target.value }))
 
   return (
-    <section className="mx-auto w-full max-w-md">
-      <h1 className="mb-6">{t('auth.signupTitle')}</h1>
-      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+    <AuthLayout
+      footer={<>{t('auth.haveAccount')} <Link className={AUTH_LINK} to="/login">{t('auth.loginLink')}</Link></>}
+    >
+      <PageHeader title={t('auth.signupTitle')} description={t('auth.signupIntro')} />
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="mt-8 flex flex-col gap-5">
         <FormAlert message={alert} />
         <TextField label={t('auth.fullName')} autoComplete="name" maxLength={120} required
           value={form.fullName} onChange={update('fullName')} error={errors.fullName} />
@@ -60,11 +63,8 @@ export function SignupPage() {
           hint={t('auth.passwordHint', { count: PASSWORD_MIN_LENGTH })}
           value={form.password} onChange={update('password')} error={errors.password} />
         <LegalNotice action={t('auth.creatingAccount')} />
-        <Button type="submit" loading={busy}>{t('auth.signupButton')}</Button>
+        <Button type="submit" size="lg" block loading={busy}>{t('auth.signupButton')}</Button>
       </form>
-      <p className="mt-4 text-sm text-ink-600">
-        {t('auth.haveAccount')} <Link className="text-brand-800 underline" to="/login">{t('auth.loginLink')}</Link>
-      </p>
-    </section>
+    </AuthLayout>
   )
 }

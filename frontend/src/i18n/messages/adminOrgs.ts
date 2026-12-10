@@ -3,6 +3,7 @@ import type { Translation } from '../types'
 
 export const adminOrgsEn = {
   "adminOrg.title": "Organisations",
+  "adminOrg.intro": "Review new business registrations and manage the workshops and dealerships that add service records.",
   "adminOrg.add": "Add organisation",
   "adminOrg.search": "Search by name or trade licence",
   "adminOrg.status": "Status",
@@ -40,6 +41,7 @@ export const adminOrgsEn = {
   "adminOrg.documents": "Licence documents",
   "adminOrg.delete": "Delete organisation",
   "adminOrg.removeDocsFirst": "Remove the licence documents before deleting the organisation.",
+  "adminOrg.deleteNote": "Deleting removes the organisation and its memberships. Its service records stay on vehicle histories.",
   "adminOrg.deleteTitle": "Delete {name}?",
   "adminOrg.deletePermanently": "Delete permanently",
   "adminOrg.deleteMembers": { one: "This removes the organisation and its {count} membership.", other: "This removes the organisation and its {count} memberships." },
@@ -56,6 +58,7 @@ export const adminOrgsEn = {
 
 export const adminOrgsAr: Translation<typeof adminOrgsEn> = {
   "adminOrg.title": "المنشآت",
+  "adminOrg.intro": "راجع طلبات تسجيل المنشآت الجديدة، وأدِر الورش والوكالات التي تضيف سجلات الخدمة.",
   "adminOrg.add": "إضافة منشأة",
   "adminOrg.search": "البحث بالاسم أو الرخصة التجارية",
   "adminOrg.status": "الحالة",
@@ -93,6 +96,7 @@ export const adminOrgsAr: Translation<typeof adminOrgsEn> = {
   "adminOrg.documents": "مستندات الترخيص",
   "adminOrg.delete": "حذف المنشأة",
   "adminOrg.removeDocsFirst": "أزل مستندات الترخيص قبل حذف المنشأة.",
+  "adminOrg.deleteNote": "يؤدي الحذف إلى إزالة المنشأة وعضوياتها، وتبقى سجلات الخدمة الخاصة بها في سجلات المركبات.",
   "adminOrg.deleteTitle": "حذف {name}؟",
   "adminOrg.deletePermanently": "حذف نهائي",
   "adminOrg.deleteMembers": { zero: "سيؤدي هذا إلى حذف المنشأة، وليس لها عضويات.", one: "سيؤدي هذا إلى حذف المنشأة وعضويتها الوحيدة.", two: "سيؤدي هذا إلى حذف المنشأة وعضويتيها.", few: "سيؤدي هذا إلى حذف المنشأة و{count} عضويات.", many: "سيؤدي هذا إلى حذف المنشأة و{count} عضوية.", other: "سيؤدي هذا إلى حذف المنشأة و{count} عضوية." },

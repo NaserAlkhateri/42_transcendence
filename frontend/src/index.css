@@ -149,7 +149,9 @@
   /* Arabic (HA-03): Noto Sans Arabic first, no letter spacing (it breaks joined letters), and a little more line
      height for the taller Arabic glyphs. Layout mirroring comes from dir="rtl" on <html> plus logical utilities
      (ms-/me-/ps-/pe-/start-/end-), see doc/I18N.md. */
-  :lang(ar) {
+  /* On the element that carries lang="ar" (normally <html>), not on every element under it: children inherit the
+     face and line height, so a font-mono or leading-* utility on a wrapper (the VIN plate, badges) still wins. */
+  [lang|='ar'] {
     font-family: var(--font-arabic);
     line-height: 1.7;
   }

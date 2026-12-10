@@ -144,12 +144,15 @@ export function LiveNotifications() {
         if (!open) { setIncoming(undefined); void refresh() }
         setOpen((value) => !value)
       }}>
-      <Icon name="bell" size={20} />
-      {unread ? (
-        <span aria-hidden="true" className="absolute end-1 top-1 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-danger-600 px-1 text-[0.6875rem] font-bold leading-none text-white tabular-nums ring-2 ring-white">
-          {unread > 99 ? '99+' : formatNumber(unread)}
-        </span>
-      ) : null}
+      {/* The count hangs off the bell's top corner (inline end), clear of the bell itself. */}
+      <span className="relative inline-flex">
+        <Icon name="bell" size={20} />
+        {unread ? (
+          <span aria-hidden="true" className="absolute -top-2 -end-3 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-danger-600 px-1 text-[0.6875rem] font-bold leading-none text-white tabular-nums ring-2 ring-white">
+            {unread > 99 ? '99+' : formatNumber(unread)}
+          </span>
+        ) : null}
+      </span>
     </Button>
     {!open && incoming ? (
       <div className={cx(overlay, 'p-4 sm:w-80')}>

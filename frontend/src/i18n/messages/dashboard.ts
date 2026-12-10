@@ -49,6 +49,9 @@ export const dashboardEn = {
   "dash.allStaff": "All staff",
   "dash.applyDates": "Apply dates",
   "dash.orgCaption": "Organisation service records",
+  "dash.yoursHint": "Records you added yourself.",
+  "dash.staffHint": "Who added records, and how many were flagged for mileage.",
+  "dash.orgRecordsHint": "Every service record your organisation has added, latest service first.",
 } as const
 
 export const dashboardAr: Translation<typeof dashboardEn> = {
@@ -99,4 +102,7 @@ export const dashboardAr: Translation<typeof dashboardEn> = {
   "dash.allStaff": "جميع الموظفين",
   "dash.applyDates": "تطبيق التواريخ",
   "dash.orgCaption": "سجلات الخدمة للمنشأة",
+  "dash.yoursHint": "السجلات التي أضفتها بنفسك.",
+  "dash.staffHint": "من أضاف السجلات، وعدد تنبيهات المسافة لكل موظف.",
+  "dash.orgRecordsHint": "كل سجلات الخدمة التي أضافتها منشأتك، الأحدث أولًا.",
 }

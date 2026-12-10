@@ -26,7 +26,7 @@ export function VinPlate({ vin, size = 'md', className }: { vin: string; size?: 
       )}
     >
       <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-sand-300" />
-      <span className="-me-[0.12em] whitespace-nowrap tracking-[0.12em]">{vin}</span>
+      <span className="-me-[0.12em] whitespace-nowrap font-mono tracking-[0.12em]">{vin}</span>
       <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-sand-300" />
     </span>
   )

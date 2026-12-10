@@ -50,10 +50,18 @@ export function App() {
   )
 }
 
+/** While the session probe or a page chunk loads: a calm spinner and label in the middle of the content area. It holds
+ *  the area's height, so the footer does not jump, and fades in only after a moment, so a quick load shows nothing. */
 function PageLoading() {
   const t = useT()
   return (
-    <div className="flex justify-center text-ink-600"><Spinner label={t('layout.loadingPage')} /></div>
+    <div className="flex min-h-[50dvh] items-center justify-center">
+      <div className="flex items-center gap-3 text-sm text-ink-600 transition-opacity delay-300 duration-300 starting:opacity-0">
+        <Spinner size="md" className="text-brand-700" label={t('layout.loadingPage')} />
+        {/* The spinner announces the label; this copy is for sighted users only. */}
+        <span aria-hidden="true">{t('layout.loadingPage')}</span>
+      </div>
+    </div>
   )
 }
 

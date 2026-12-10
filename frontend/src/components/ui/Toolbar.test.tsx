@@ -11,7 +11,7 @@ it('is a filter form: fields in a responsive grid, actions at the end, submit pa
   <TextField label="VIN" />
  </Toolbar>)
  const form = screen.getByRole('form', { name: 'Filters' })
- expect(screen.getByLabelText('VIN').closest('.grid')).toHaveClass('sm:grid-cols-2', 'lg:grid-cols-4')
+ expect(screen.getByLabelText('VIN').closest('.grid')).toHaveClass('@lg:grid-cols-2', '@4xl:grid-cols-4')
  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
  expect(submit).toHaveBeenCalledOnce()
  expect(form).toHaveClass('rounded-card', 'border-ink-200', 'bg-white')
