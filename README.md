@@ -298,7 +298,7 @@ How each module is built and how to demonstrate it. API details are in [`backend
 
 ## Known limitations
 
-- A wrong password answers HTTP 401. Chrome lists that response in the console as a network log line. It is not a JavaScript error, and the app shows a normal message.
+- Our web app gets expected API errors, such as a wrong password, as HTTP 200 with the real status in `X-Sijil-Status`. This keeps Chrome's console clean, but the API access log shows those answers as 200. Other API clients get the real 4xx codes ([SECURITY.md](doc/SECURITY.md)).
 - Rate-limit counters live in API process memory. That is correct for the single API container in `compose.yaml`; several replicas would need Redis counters.
 - There is no email delivery. New staff accounts, admin-created users and password resets use a temporary password shown once to the admin, and the user must replace it at first sign-in.
 - The MinIO Community Edition used for licence files is archived upstream. It is pinned and isolated for this demo; production should use a maintained private S3-compatible service.

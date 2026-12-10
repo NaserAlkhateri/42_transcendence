@@ -67,6 +67,10 @@ Every API response carries:
 
 JSON responses also carry `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. When `COOKIE_SECURE=true`, which is the default and required in deployment, responses carry `Strict-Transport-Security` (`app/core/security.py`).
 
+### Soft error statuses for the SPA
+
+Chrome prints every fetch that answers 4xx as a console error, even when the page handles it (a wrong password, an email that is already registered, a form the server rejects). The SPA's API client (`frontend/src/lib/api.ts`) therefore sends `X-Sijil-Soft-Errors: 1` on its `/api/v1` calls. For those requests only, `app/core/soft_errors.py` sends a 4xx answer as `200` with the real status in `X-Sijil-Status` and `Vary: X-Sijil-Soft-Errors`. The body (the error envelope) and the other headers, such as `Retry-After`, do not change, and the client uses the real status for every decision. The check itself is not relaxed: a refused request is still refused. Requests without the header get the real status codes. That covers curl, Swagger, the tests and the partner API under `/api/partner`. `5xx` answers and WebSocket handshakes are never rewritten. A cross-site page cannot add the header, because there is no CORS. The uvicorn access log shows these answers as `200`.
+
 ## HTTPS deployment (VE-02)
 
 VE-02 configures Caddy as the only published service. It redirects HTTP to HTTPS, applies security headers and a CSP to the SPA, and enforces `MAX_REQUEST_BYTES` on API traffic (the VE-03 document upload route has its own limit). Uvicorn trusts forwarded headers from the subnet shared with Caddy. PostgreSQL, MinIO and Redis are on a separate internal network.

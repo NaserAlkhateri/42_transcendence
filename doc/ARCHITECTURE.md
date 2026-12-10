@@ -199,7 +199,7 @@ Every non-2xx JSON response uses the same shape:
 }
 ```
 
-`code` is stable and intended for client branching; `message` is safe for display. `details` is optional and currently used for validation errors. Common statuses are `400` invalid operation, `401` missing/invalid credentials, `403` insufficient permission/CSRF failure, `404` absent resource, `409` state conflict, `413` oversized body, `422` validation, `429` rate limit and `500` sanitized internal error.
+`code` is stable and intended for client branching; `message` is safe for display. `details` is optional and currently used for validation errors. Common statuses are `400` invalid operation, `401` missing/invalid credentials, `403` insufficient permission/CSRF failure, `404` absent resource, `409` state conflict, `413` oversized body, `422` validation, `429` rate limit and `500` sanitized internal error. Only for the SPA, which sends `X-Sijil-Soft-Errors: 1`, an `/api/v1` 4xx is delivered as `200` with the real status in `X-Sijil-Status` and the same body, so the browser console stays clean. Other clients always get the real status (see `doc/SECURITY.md`).
 
 ### Resource map
 

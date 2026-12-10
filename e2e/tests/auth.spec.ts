@@ -26,17 +26,14 @@ test.describe('authentication', () => {
     await expect(page).toHaveURL(/\/profile$/)
   })
 
-  test.describe(() => {
-    // The browser itself logs the expected 401 response as a console error.
-    test.use({ allowedConsoleErrors: [/status of 401.*\/api\/v1\/auth\/login/] })
-    test('wrong password shows an error and stays on login', async ({ page }) => {
+  // No console allowlist: the SPA asks for soft error statuses, so a wrong password must log nothing.
+  test('wrong password shows an error and stays on login', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel(S.auth.email).fill(ACCOUNTS.consumer)
     await page.getByLabel(S.auth.password).fill('not-the-password')
     await page.getByRole('button', { name: S.auth.logInButton }).click()
     await expect(page.getByText('Email or password is incorrect.')).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
-    })
   })
 
   test('a protected page redirects to login and back', async ({ page }) => {

@@ -5,7 +5,7 @@ import { ACCOUNTS, PASSWORD, type Account } from './data'
 type Fixtures = {
   /** Console messages matching these patterns do not fail the test (for specs that provoke an error on purpose). */
   allowedConsoleErrors: RegExp[]
-  /** Fails the test when the page logs a console error or throws an uncaught exception. */
+  /** Fails the test when the page logs a console error or warning, or throws an uncaught exception. */
   consoleGuard: void
   /** Signs the browser context in as a seeded demo account through the API (fast, no UI). */
   loginAs: (account: Account) => Promise<void>
@@ -19,9 +19,10 @@ export const test = base.extend<Fixtures>({
     async ({ page, allowedConsoleErrors }, use, testInfo) => {
       const problems: string[] = []
       page.on('console', (message) => {
-        if (message.type() !== 'error') return
+        // The evaluation sheet asks for a console without errors or warnings.
+        if (message.type() !== 'error' && message.type() !== 'warning') return
         const text = `${message.text()} (${message.location().url})`
-        if (!allowedConsoleErrors.some((pattern) => pattern.test(text))) problems.push(`console.error: ${text}`)
+        if (!allowedConsoleErrors.some((pattern) => pattern.test(text))) problems.push(`console.${message.type()}: ${text}`)
       })
       page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`))
       await use()

@@ -99,9 +99,13 @@ export class LiveSocket {
     clearInterval(this.heartbeat)
     this.pendingPing = undefined
     if (this.socket) {
-      this.socket.onclose = null
-      this.socket.onmessage = null
-      if (this.socket.readyState <= WebSocket.OPEN) this.socket.close()
+      const socket = this.socket
+      socket.onclose = null
+      socket.onmessage = null
+      // Closing a socket that is still connecting makes Chrome log "WebSocket is closed before the connection is
+      // established" (a logout or a remount during the handshake). Close it as soon as it opens instead.
+      if (socket.readyState === WebSocket.CONNECTING) socket.onopen = () => socket.close()
+      else if (socket.readyState === WebSocket.OPEN) socket.close()
       this.socket = undefined
     }
   }
