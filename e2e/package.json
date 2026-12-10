@@ -1,0 +1,18 @@
+{
+  "name": "sijil-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:edge": "playwright test --project=msedge",
+    "report": "playwright show-report",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3"
+  }
+}

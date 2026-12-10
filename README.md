@@ -3,19 +3,15 @@
 # Sijil - Vehicle History Platform
 
 ## Description
-Sijil (سجل, "record") is a UAE-focused vehicle service-history **demo** for the 42 `ft_transcendence` project (subject v21.2), similar to Carfax in the US. Consumers enter a VIN, see the decoded car details and its service timeline, download a vehicle-only PDF and watch VINs for new records. Dealers and workshops register with their business licence; once a platform admin approves them, their staff submit append-only maintenance and repair records in a few clicks. Mileage decreases are **accepted and visibly flagged**; corrections remain linked to the original record. Outside businesses such as insurers can read vehicle histories through a key-protected partner API. This demo has **no official UAE data integration**.
+Sijil (سجل, "record") is a UAE-focused vehicle service-history **demo** for the 42 `ft_transcendence` project (subject v21.2). Consumers look up vehicle details and service history by VIN. Approved dealers and workshops submit maintenance and repair records. Partners can read vehicle history and manage their watchlists through a key-protected API. The demo uses fictional data.
 
-### Key features
-- VIN lookup with decoded car details (make, model, year) and a filterable service timeline
-- Consumer-safe PDF report with no owner data
-- Click-based record submission for approved entities; only the odometer is typed
-- Entity verification: business licence upload and platform-admin approval before an entity can write records
-- Tamper-resistant history: records are never edited or deleted; corrections are linked records
-- Odometer checks: a lower reading than the last one is saved and flagged, inside a locked transaction
-- Live updates over WebSocket: new records and notifications appear without a refresh
-- Watchlists with in-app alerts
-- Partner API with admin-issued, read-only keys and rate limiting
-- English and Arabic with full right-to-left layout mirroring
+### Key features available in this checkout
+
+- VIN lookup, a filterable service timeline, and a vehicle-only PDF report in English and Arabic.
+- Business registration, private licence uploads, platform-admin review, account roles, and staff membership management.
+- Append-only service history with mileage flags, linked corrections, record search, and CSV/JSON import and export.
+- Live timeline and watch alerts over WebSocket, with a notification inbox and cross-session read state. The demo consumer already watches a demo VIN.
+- Rate-limited partner API with admin-issued keys for reading vehicle history and managing partner watchlists.
 
 ## Read these five files first (contributors)
 1. `README.md` - 42 compliance, module points, starting instructions and project conventions.
@@ -28,15 +24,28 @@ Sijil (سجل, "record") is a UAE-focused vehicle service-history **demo** for t
 
 ## Instructions
 
-Use Docker Desktop or Docker Engine with the Compose v2 plugin. Start Docker, make sure host ports 80 and 443 are free, and run these commands from the repository root:
+### Prerequisites
 
-```bash
-cp .env.example .env
-# Set POSTGRES_PASSWORD, MINIO_ROOT_PASSWORD and SEED_DEMO_PASSWORD in .env before starting.
-docker compose up --build -d
-```
+- Git, a running Docker Desktop or Docker Engine, and the Compose v2 plugin. Verified with Docker Engine 28.0.4 and Compose v2.34.0.
+- Free TCP ports `80` and `443` on `127.0.0.1`, `curl` for the HTTPS check, and Chrome for the demo.
+- Internet access for the first build, which pulls base images and locked dependencies and builds the pinned MinIO source. Python 3.12 and Node.js 24 are provided by the Dockerfiles.
 
-Choose distinct passwords, use at least eight characters for `MINIO_ROOT_PASSWORD`, and keep `.env` local. Quote values containing literal `$` or `#` with single quotes in `.env`. The first build pulls base images and locked dependencies and builds the pinned MinIO Community Edition source. Compose starts PostgreSQL, MinIO and Redis, applies Alembic migrations, loads the fictional demo data, then starts FastAPI and Caddy. `docker compose ps -a` should show healthy `db`, `minio`, `redis` and `api` services, a running `caddy`, and `init` with `Exited (0)`.
+### Start the application
+
+1. Open the repository root. Run `docker version` and `docker compose version` to check the Docker daemon and Compose plugin. Create `.env` if it does not already exist.
+
+   ```bash
+   test -f .env || cp .env.example .env
+   ```
+
+2. In `.env`, set distinct values for `POSTGRES_PASSWORD`, `MINIO_ROOT_PASSWORD`, and `SEED_DEMO_PASSWORD`. Use at least eight characters for the MinIO password and quote values containing a literal `$` or `#` with single quotes. Keep `.env` out of Git. Keep `SEED_DEMO_DATA=true`, `SIJIL_HOST=localhost`, and `SIJIL_BIND_IP=127.0.0.1` for the demo. Leave `SEED_PARTNER_API_KEY` blank unless you need the [optional demo key](doc/PARTNER_API.md#for-the-sijil-team).
+3. Start the whole stack with one command.
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+4. Run `docker compose ps -a`. Expect `db`, `minio`, `redis`, and `api` to be healthy, `caddy` to be running, and `init` to show `Exited (0)` after applying migrations and loading the demo data.
 
 ### Open the local HTTPS demo
 
@@ -48,24 +57,27 @@ docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$sijil_tls_d
 curl --cacert "$sijil_tls_dir/root.crt" --fail https://localhost/health
 ```
 
-The response should report `status` and `database` as `ok`. Follow the [Caddy local HTTPS instructions](https://caddyserver.com/docs/running#local-https-with-docker) to trust that certificate in your browser or system, then open [https://localhost](https://localhost) in Chrome. The API docs are at [https://localhost/api/v1/docs](https://localhost/api/v1/docs) and partner docs at [https://localhost/api/partner/v1/docs](https://localhost/api/partner/v1/docs). Try VIN `JTMHX01J5M4012345` or sign in as `consumer@sijil.demo` with the demo password from `.env`. See [the demo account list](backend/README.md#database-and-demo-data) for other roles and VINs. On an existing database the seed preserves existing users' passwords and data.
+Expect `{"status":"ok","database":"ok"}`. Follow the [Caddy local HTTPS instructions](https://caddyserver.com/docs/running#local-https-with-docker) to trust the copied root certificate in your browser or system. Open [https://localhost](https://localhost) in Chrome, look up VIN `JTMHX01J5M4012345`, and sign in as `consumer@sijil.demo` with the demo password from `.env`. The footer links to Privacy Policy and Terms of Service. See the [demo account list](backend/README.md#database-and-demo-data) for other roles and VINs.
 
-`docker compose logs init minio redis api caddy` shows startup errors. `docker compose down` stops the stack and preserves the database, licence documents and local CA in Docker volumes. Caddy is the only service with host ports. It redirects HTTP to HTTPS, serves the React build, and proxies `/api/*`, including `wss://localhost/api/v1/ws`, and `/health` to FastAPI.
+The [app API reference](https://localhost/api/v1/docs) and [partner API reference](https://localhost/api/partner/v1/docs) are served over HTTPS. `docker compose down` stops the stack and keeps the database, licence documents, and local CA. See the [deployment guide](doc/DEPLOYMENT.md) for hosted HTTPS, troubleshooting, and the team integration checklist. GitHub Actions runs backend and frontend checks, a clean Compose deployment, and a PostgreSQL/MinIO recovery drill on each pull request. See the [backup and recovery guide](doc/BACKUP.md) for backup commands and local rehearsal.
 
-For a hosted instance, set `SIJIL_HOST` to the public DNS hostname, set `SIJIL_BIND_IP` to the appropriate host interface, and set `SEED_DEMO_DATA=false` before the first start. Point DNS to the host and open TCP 80 and 443 so Caddy can obtain a public certificate. Use a fresh database for hosting. Turning the seed off on an existing demo database leaves the previous demo users in place.
+## Technical Stack
 
-GitHub Actions runs backend and frontend checks, a clean Compose deployment and a PostgreSQL/MinIO recovery drill on each pull request. See the [backup and recovery guide](doc/BACKUP.md) for the operator commands and how to run the drill locally.
+| Layer | Choice and rationale |
+| --- | --- |
+| Frontend | React and TypeScript support reusable components and typed API calls. Vite builds the SPA, React Router handles navigation, and Tailwind provides shared styling. |
+| Backend | FastAPI serves REST, generated OpenAPI, and WebSockets from one app. SQLAlchemy maps the relational model and Alembic versions changes to it. |
+| Database | PostgreSQL 16 provides foreign keys, uniqueness constraints, and row locks for concurrent mileage checks. JSONB stores notification and audit details. |
+| Licence storage | MinIO keeps private licence bytes on a separate volume. PostgreSQL stores their metadata, and FastAPI authorizes each upload and download. |
+| Live updates | Redis pub/sub distributes WebSocket events across API processes. PostgreSQL stores records, notifications, and read state so clients can recover after reconnecting. |
+| Deployment | Docker Compose starts the whole application in one command. Caddy serves the SPA and proxies API and WebSocket traffic on one HTTPS origin. |
+| VIN decoding | A local manufacturer and model-year estimate works offline, with optional NHTSA vPIC enrichment for missing vehicle details. See the [VIN decoder API and configuration](backend/README.md#vin-decoding-ve-09). |
 
-## Technical stack and rationale
-- **React + Vite + TypeScript + Tailwind:** clear SPA, reusable design components and RTL layout.
-- **FastAPI + SQLAlchemy + Alembic + PostgreSQL:** typed APIs, relational integrity, migrations, transactional mileage validation.
-- **MinIO:** private storage for entity licence and trade documents; **Celery + Redis:** background and notification jobs.
-- **FastAPI WebSockets + Redis pub/sub:** live notifications and timeline updates across all connected users.
-- **Docker Compose + Caddy:** single-command launch and HTTPS.
-- **VIN decoding:** an offline decoder (manufacturer and model year from the VIN itself), enriched from NHTSA vPIC when the internet is reachable.
-- Database tables/relations: `users`, `sessions`, `organizations`, `organization_members`, `organization_documents`, `vehicles`, `service_records`, `watchlists`, `notifications`, `api_keys`, `partner_watchlists`, `audit_events`. Field-level model details and the ERD are in `doc/ARCHITECTURE.md`.
+## Database Schema
 
-## Team Information and Project Management
+Users join organizations through memberships. Vehicles link to service records, consumer watchlists, and partner watchlists. Corrections link to their original record, and notifications link to the recipient. Organization licence metadata links to the organization and to an object in private storage. See the [PostgreSQL ERD and key field types](doc/DATABASE.md) for all 13 application tables.
+
+## Team Information
 Every member is a full-stack developer and owns their features end to end (API + UI + tests) across all three weeks.
 
 | Member | 42 login | Role | Planned work (end to end) |
@@ -75,7 +87,9 @@ Every member is a full-stack developer and owns their features end to end (API +
 | Veronika Lyubickaya | vlyubick | Technical Lead/Architect + Full-stack Developer (DevOps) | Architecture, Docker/Caddy/HTTPS, licence document uploads, WebSocket live updates, notifications, VIN decoder, CI/backups |
 | Hassan Eltahir | haeltahi | Full-stack Developer (Frontend) + QA Lead | App shell, design system, English/Arabic RTL, watchlist, admin review, entity dashboard, e2e/browser QA |
 
-Work is tracked in Trello (Transcendence workspace): `Backlog -> To Do -> In Progress -> Review -> Done`. Daily check-ins, peer reviews and a weekly demo. Every module card carries a checklist copied from the subject; a module is claimed only when every item is ticked. See `doc/TEAM.md` for the 8 planned full-stack tasks per member, test ownership and week-by-week objectives. Record tools/chat channel details and **actual** contributions before final evaluation.
+## Project Management
+
+The team assigns tasks on the Transcendence Trello board and tracks them through `Backlog → To Do → In Progress → Review → Done`. Daily check-ins use Trello or team chat. Review takes place in GitHub pull requests and at a weekly demo. A module is claimed once the team checks every applicable item from the subject. See the [team plan](doc/TEAM.md) for ownership, checks, and weekly goals.
 
 ### Actual individual contributions
 Each member keeps their own entry up to date as their cards finish.
@@ -92,6 +106,7 @@ Each member keeps their own entry up to date as their cards finish.
   - VE-03 private licence document uploads, preview and platform-admin review, with audited removal and role tests.
   - VE-04 authenticated WebSocket fan-out over Redis, live vehicle timeline and watch alerts, and recovery after disconnects.
   - VE-05 notification centre, persistent read/unread state, cross-session badge updates, and notices for relevant business and account changes.
+  - VE-06 step-by-step deployment documentation, a verified database ERD, and integration checks for the combined stack.
   - VE-08 CI checks, fresh-clone HTTPS smoke testing, database and licence storage recovery, and Compose privilege restrictions.
 
 ## Features and ownership
@@ -129,6 +144,8 @@ Not claiming: three-language i18n (English + Arabic only), GDPR minor (its confi
 ### Module notes
 Each module owner adds how their module is built and how to demonstrate it. API details are in [`backend/README.md`](backend/README.md).
 
+**VIN decoding (VE-09, Veronika):** look up `5UXWX7C50BA123456` to see a BMW estimate even without service records. With the vPIC service reachable, the page adds the X3 model and model year 2011. Set `VPIC_ENABLED=false` and recreate the API container to demonstrate the offline result. [VIN decoder API and configuration](backend/README.md#vin-decoding-ve-09)
+
 **File upload and management (VE-03, Veronika):** register a demo business and select a fictional PDF, JPEG or PNG licence document. Use the registration form to preview the file and submit it with visible upload progress. On the organisation page its entity admin can upload, preview and download. Sign in as `admin@sijil.demo`, open the business in Administration → Organisations, and preview or remove the document. The organisation page shows **Document removed** after removal. PDF preview shows the first page. Download the document to review every page. The archived [MinIO Community Edition](https://github.com/minio/minio) is pinned for this demo and isolated from the host; use a maintained private S3-compatible service for production.
 
 **Notification centre (VE-05, Veronika):** open **Notifications** after the VE-04 demo and choose **Unread**, **Mark as read**, **Mark as unread** or **Mark all as read**. A second session for the same user updates without a refresh. To demonstrate creation, update and deletion outside the watchlist, add an existing account to an approved organisation, change its membership, and remove it. That account receives all three notices. See [the API guide](backend/README.md#notification-centre-ve-05) for event and recipient rules.
@@ -153,6 +170,8 @@ Each module owner adds how their module is built and how to demonstrate it. API 
 - **Bulk operations:** importing up to 500 rows at once, and selecting rows on the search page to export them together.
 - **Demo:** on `/workshop/records/import`, download the template, check a file that contains errors, fix it and import it. Then export the new records from `/workshop/records`.
 
+**Support for additional browsers (HA-07, Hassan):** Sijil is tested in Chrome, Firefox and Edge, plus a 375 px phone viewport, with one Playwright suite in [`e2e/`](e2e). It covers VIN lookup, sign-up and login, role guards, the watchlist, record submission with mileage flags and corrections, the entity dashboard, the admin pages, search, CSV export and import, the PDF report, the legal pages, keyboard focus and mobile layout. CI runs it against the Compose stack on every pull request. To run it: start the stack, then `cd e2e && npm ci && npx playwright install chromium firefox && E2E_BASE_URL=https://localhost E2E_DEMO_PASSWORD=<SEED_DEMO_PASSWORD> npx playwright test`. Versions, results and known browser differences (native date picker, PDF viewer, Edge under group policy) are in [`doc/BROWSERS.md`](doc/BROWSERS.md).
+
 ## Mandatory submission checklist
 - [ ] Responsive, accessible frontend; backend and database; secure signup/login with salted/hashed passwords.
 - [ ] Multi-user concurrency works, with live updates over WebSocket; frontend/backend validation; HTTPS for **all** external API traffic.
@@ -164,6 +183,11 @@ Each module owner adds how their module is built and how to demonstrate it. API 
 - [ ] Every claimed module demonstrated end-to-end; no incomplete module counted.
 
 ## Resources and AI use
+
+For VE-06, AI assisted with documenting setup and integration, checking the ERD against the migrated database, and verifying the deployment steps.
+
+For VE-09, AI assisted with the offline decoder, optional vPIC integration, timeline details and tests.
+
 References: the official `ft_transcendence` subject v21.2; [FastAPI documentation](https://fastapi.tiangolo.com/); [SQLAlchemy](https://docs.sqlalchemy.org/); [Alembic](https://alembic.sqlalchemy.org/); [React](https://react.dev/); [Docker Compose](https://docs.docker.com/compose/); [Caddy](https://caddyserver.com/docs/); [NHTSA vPIC API](https://vpic.nhtsa.dot.gov/api/); ISO 3779 (VIN structure).
 
 For VE-02, AI assisted with drafting the Dockerfiles, Compose and Caddy configuration, the startup instructions, and the deployment checks. For VE-03, it assisted with the document API, storage integration, upload and preview UI, and verification. For VE-04, it assisted with wiring Redis, the authenticated WebSocket API, reconnect and refresh behaviour, and testing. For VE-05, it assisted with the notification API, recipient rules, inbox UI and tests. For VE-08, it assisted with the CI workflow, recovery scripts, smoke test, and validation. Each contributor should be able to explain their implementation and checks during peer evaluation.

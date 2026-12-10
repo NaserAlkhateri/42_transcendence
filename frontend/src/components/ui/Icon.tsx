@@ -28,6 +28,9 @@ const PATHS = {
 } as const
 
 export type IconName = keyof typeof PATHS
+
+/** Icons that point along the reading direction: flipped in right-to-left pages (doc/I18N.md). */
+export const DIRECTIONAL_ICONS: ReadonlySet<IconName> = new Set<IconName>(['chevronLeft', 'chevronRight', 'logout'])
 export const ICON_NAMES = Object.keys(PATHS) as IconName[]
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
@@ -52,7 +55,7 @@ export function Icon({ name, label, size = 20, className, ...rest }: IconProps) 
       aria-label={label}
       aria-hidden={label ? undefined : true}
       focusable="false"
-      className={className}
+      className={DIRECTIONAL_ICONS.has(name) && !className?.includes('rtl:') ? `rtl:-scale-x-100 ${className ?? ''}`.trim() : className}
       {...rest}
     >
       <path d={PATHS[name]} />

@@ -64,6 +64,14 @@ import { Button, Card, FormAlert, TextField, Table, Pagination } from '../compon
 <Pagination total={total} pageSize={20} page={page} onPageChange={setPage} />
 ```
 
+## Right-to-left and logical properties (HA-03)
+- Layout utilities are logical so Arabic mirrors without extra code: `ms-/me-`, `ps-/pe-`, `start-/end-`,
+  `text-start/end`, `rounded-s/e`, `border-s/e`, and `gap-*` instead of `space-x-*`. Physical `ml-`, `pr-`, `left-`,
+  `text-right`… are not allowed; `src/i18n/logical-properties.test.ts` fails on them.
+- `Icon` flips directional icons (`chevronLeft`, `chevronRight`, `logout`) in RTL with `rtl:-scale-x-100`.
+- Components take translated text: `Spinner`, `Modal`, `Alert`, `Table`, `Pagination` and `Button` default their
+  built-in labels through `useT()`. VINs, km and codes go in `<LtrText>`. Details in [`I18N.md`](I18N.md).
+
 ## Verification
 
 Run from `frontend`: `npm test`, `npm run lint -- --max-warnings 0`, `npm run build`, `npm audit`.

@@ -5,6 +5,8 @@ import { errorMessage, http } from '../lib/api'
 import type { LiveEvent } from '../lib/liveSocket'
 import { useLiveEvents } from '../live/live-context'
 import { Button, FormAlert, Pagination } from './ui'
+import { formatDate, ltr, t } from '../i18n/core'
+import { useLanguage } from '../i18n/context'
 
 interface Notice {
   id: string
@@ -19,28 +21,29 @@ interface Notice {
 
 interface Inbox { items: Notice[]; total: number; unread_count: number }
 const PAGE_SIZE = 10
-const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
 function description(notice: Notice): string {
-  const organization = notice.organization_name ?? 'Your organisation'
+  const org = notice.organization_name ?? t('notice.yourOrg')
   switch (notice.event_type) {
-    case 'record.added': return `New service record for ${notice.vin}.`
-    case 'membership.added': return `You were added to ${organization}.`
-    case 'membership.updated': return `Your membership in ${organization} changed.`
-    case 'membership.removed': return `You were removed from ${organization}.`
-    case 'organization.registered': return `${organization} submitted a registration for review.`
-    case 'organization.resubmitted': return `${organization} resubmitted its registration.`
-    case 'organization.reviewed': return notice.status === 'approved' ? `${organization} was approved.` : `${organization} was rejected.`
-    case 'organization.updated': return `The details for ${organization} changed.`
-    case 'organization.deleted': return `${organization} was deleted.`
-    case 'account.updated': return 'A platform admin updated your account.'
-    case 'account.password_reset': return 'A platform admin reset your password.'
-    default: return 'You have a new account notification.'
+    case 'record.added': return t('notice.record.added', { vin: ltr(notice.vin ?? '') })
+    case 'membership.added': return t('notice.membership.added', { org })
+    case 'membership.updated': return t('notice.membership.updated', { org })
+    case 'membership.removed': return t('notice.membership.removed', { org })
+    case 'organization.registered': return t('notice.organization.registered', { org })
+    case 'organization.resubmitted': return t('notice.organization.resubmitted', { org })
+    case 'organization.reviewed': return notice.status === 'approved' ? t('notice.organization.approved', { org }) : t('notice.organization.rejected', { org })
+    case 'organization.updated': return t('notice.organization.updated', { org })
+    case 'organization.deleted': return t('notice.organization.deleted', { org })
+    case 'account.updated': return t('notice.account.updated')
+    case 'account.password_reset': return t('notice.account.password_reset')
+    default: return t('notice.default')
   }
 }
 
 export function LiveNotifications() {
   const panelId = useId()
+  // Re-render on a language switch: the texts below are read through t().
+  useLanguage()
   const toggle = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [inbox, setInbox] = useState<Inbox>()
@@ -122,37 +125,37 @@ export function LiveNotifications() {
     <Button ref={toggle} variant="ghost" size="sm" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => {
       if (!open) { setIncoming(undefined); void refresh() }
       setOpen((value) => !value)
-    }}>Notifications{inbox?.unread_count ? ` (${inbox.unread_count})` : ''}</Button>
+    }}>{inbox?.unread_count ? t('notice.buttonCount', { count: inbox.unread_count }) : t('notice.button')}</Button>
     {!open && incoming ? (
       <div className="absolute end-0 top-full z-20 mt-2 w-56 max-w-[68vw] rounded-card border border-brand-300 bg-white p-3 shadow-overlay">
         <p role="status">{description(incoming)}</p>
-        {incoming.vin ? <Link className="text-brand-800 underline" to={`/vehicles/${incoming.vin}`} onClick={() => setIncoming(undefined)}>View timeline</Link> : null}
-        <Button variant="ghost" size="sm" onClick={() => setIncoming(undefined)}>Dismiss</Button>
+        {incoming.vin ? <Link className="text-brand-800 underline" to={`/vehicles/${incoming.vin}`} onClick={() => setIncoming(undefined)}>{t('notice.viewTimeline')}</Link> : null}
+        <Button variant="ghost" size="sm" onClick={() => setIncoming(undefined)}>{t('notice.dismiss')}</Button>
       </div>
     ) : null}
     {open ? (
-      <section id={panelId} aria-label="Notifications" className="absolute end-0 top-full z-20 mt-2 w-80 max-w-[70vw] rounded-card border border-ink-200 bg-white p-3 shadow-overlay">
+      <section id={panelId} aria-label={t('notice.button')} className="absolute end-0 top-full z-20 mt-2 w-80 max-w-[70vw] rounded-card border border-ink-200 bg-white p-3 shadow-overlay">
         <div className="mb-2 flex flex-wrap items-center gap-1">
-          <Button size="sm" variant="ghost" aria-pressed={!view.unread} onClick={() => choose({ unread: false, page: 1 })}>All</Button>
-          <Button size="sm" variant="ghost" aria-pressed={view.unread} onClick={() => choose({ unread: true, page: 1 })}>Unread</Button>
+          <Button size="sm" variant="ghost" aria-pressed={!view.unread} onClick={() => choose({ unread: false, page: 1 })}>{t('notice.all')}</Button>
+          <Button size="sm" variant="ghost" aria-pressed={view.unread} onClick={() => choose({ unread: true, page: 1 })}>{t('notice.unread')}</Button>
           <Button size="sm" variant="ghost" disabled={busy || !inbox?.unread_count}
-            onClick={() => void mutate(() => http.post('/notifications/read-all'))}>Mark all as read</Button>
+            onClick={() => void mutate(() => http.post('/notifications/read-all'))}>{t('notice.markAll')}</Button>
         </div>
         <FormAlert message={issue} />
-        {loadingPage || !inbox ? !issue && <p role="status">Loading notifications…</p> : inbox.items.length === 0 ? (
-          <p>{view.unread ? 'No unread notifications.' : 'No notifications.'}</p>
+        {loadingPage || !inbox ? !issue && <p role="status">{t('notice.loading')}</p> : inbox.items.length === 0 ? (
+          <p>{view.unread ? t('notice.noneUnread') : t('notice.none')}</p>
         ) : (
           <ul className="max-h-72 divide-y divide-ink-200 overflow-y-auto">
             {inbox.items.map((notice) => <li key={notice.id} className="py-2">
               <p className={notice.read_at ? '' : 'font-semibold'}>{description(notice)}</p>
-              <p className="text-xs text-ink-600"><time dateTime={notice.created_at}>{date.format(new Date(notice.created_at))}</time>
-                {notice.read_at === null ? ' · Unread' : ''}</p>
+              <p className="text-xs text-ink-600"><time dateTime={notice.created_at}>{formatDate(notice.created_at, 'notice')}</time>
+                {notice.read_at === null ? t('notice.unreadSuffix') : ''}</p>
               <div className="flex flex-wrap items-center gap-1">
                 {notice.vin ? <Link to={`/vehicles/${notice.vin}${notice.record_id ? `#record-${notice.record_id}` : ''}`}
-                  className="text-sm text-brand-800 underline" onClick={closePanel}>View timeline</Link> : null}
+                  className="text-sm text-brand-800 underline" onClick={closePanel}>{t('notice.viewTimeline')}</Link> : null}
                 <Button variant="ghost" size="sm" disabled={busy} onClick={() => void mutate(() =>
                   http.patch(`/notifications/${notice.id}`, { read: notice.read_at === null }))}>
-                  {notice.read_at === null ? 'Mark as read' : 'Mark as unread'}
+                  {notice.read_at === null ? t('notice.markRead') : t('notice.markUnread')}
                 </Button>
               </div>
             </li>)}

@@ -56,6 +56,16 @@ def test_timeline_normalizes_vin_in_path(client: TestClient, history) -> None:
     assert len(response.json()["records"]) == 3
 
 
+def test_vin_details_are_available_without_service_history(client: TestClient) -> None:
+    response = client.get("/api/v1/vehicles/JTMHX01J5M4012345/timeline")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["vehicle"] is None and body["records"] == []
+    assert body["decoded"]["make"] == "Toyota"
+    assert body["decoded"]["model_year_candidates"] == [1991, 2021]
+    assert body["decoded"]["source"] == "offline"
+
+
 def test_timeline_filters_by_category_flag_and_dates(client: TestClient, history) -> None:
     assert odometers(client.get(URL, params={"category": "repair"})) == [25_000]
     assert odometers(client.get(URL, params={"flagged": "true"})) == [20_000]
@@ -82,7 +92,10 @@ def test_timeline_keeps_history_after_organization_is_deleted(client: TestClient
 def test_unknown_but_valid_vin_returns_empty_timeline(client: TestClient) -> None:
     response = client.get("/api/v1/vehicles/WVWZZZ1KZ6W000001/timeline")
     assert response.status_code == 200
-    assert response.json() == {"vin": "WVWZZZ1KZ6W000001", "vehicle": None, "records": []}
+    body = response.json()
+    assert body["vin"] == "WVWZZZ1KZ6W000001" and body["vehicle"] is None and body["records"] == []
+    assert body["decoded"]["make"] == "Volkswagen"
+    assert body["decoded"]["model_year_candidates"] == [2006]
 
 
 def test_invalid_vin_returns_error(client: TestClient) -> None:

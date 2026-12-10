@@ -114,5 +114,5 @@ Every error has the same shape:
 
 - Keys are stored as a SHA-256 hash of the secret part; the 8-character prefix is stored in clear to look keys up and show them in the admin list.
 - Rate-limit counters are in process memory, which is correct for the single API container we run. Move them to Redis if the API is ever scaled out.
-- Demo key: set `SEED_PARTNER_API_KEY` in `backend/.env` (never committed) and run the seed. It creates "Demo Insurer (fictional)" with that key.
+- For a demo key, set `SEED_PARTNER_API_KEY` in the root `.env` for Compose, or in `backend/.env` when running the seed directly. Use the format `sjl_<8 hex digits>_<secret of 32+ characters>` and keep the value out of Git. With demo seeding enabled, initialization registers "Demo Insurer (fictional)" with that key.
 - Admin endpoints: `GET /api/v1/admin/api-keys`, `POST /api/v1/admin/api-keys` (`partner_name`) and `POST /api/v1/admin/api-keys/{id}/revoke`. Each one writes an audit event.

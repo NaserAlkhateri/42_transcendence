@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -13,6 +14,13 @@ class VehicleSummary(BaseModel):
     make: str | None
     model: str | None
     model_year: int | None
+
+
+class VinDecode(VehicleSummary):
+    model_config = ConfigDict(frozen=True)
+
+    source: Literal["offline", "vpic"]
+    model_year_candidates: tuple[int, ...] = ()
 
 
 class TimelineRecord(BaseModel):
@@ -37,3 +45,4 @@ class VehicleTimeline(BaseModel):
     vin: str
     vehicle: VehicleSummary | None  # None: valid VIN with no history yet, the UI offers "Watch"
     records: list[TimelineRecord]
+    decoded: VinDecode

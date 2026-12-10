@@ -4,6 +4,8 @@
 // - Network failures and timeouts also become ApiError (status 0) so callers handle one error type.
 // - A 401 on any call except the initial session probe notifies the auth layer (session expired).
 
+import { getLanguage, hasMessage, t } from '../i18n/core'
+
 const API_PREFIX = '/api/v1'
 const CSRF_COOKIE = 'sijil_csrf'
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
@@ -69,12 +71,15 @@ export function serverFieldErrors<K extends string>(error: unknown, fields: Reco
 }
 
 export function errorMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'Could not reach the server. Please try again.'
+  if (!(error instanceof ApiError)) return t('api.unreachable')
   if (error.code === 'validation_error') {
     // "Request validation failed" means nothing to a user; say what was wrong instead.
     const first = error.details[0]?.message
-    return first ? `Please check your details: ${first.replace(/^Value error, /, '')}` : 'Please check your details and try again.'
+    return first ? t('api.checkDetailsWith', { detail: first.replace(/^Value error, /, '') }) : t('api.checkDetails')
   }
+  // The API writes its messages in English. In Arabic, known error codes have their own text (i18n/messages/apiErrors).
+  const key = `apiError.${error.code}`
+  if (getLanguage() === 'ar' && hasMessage(key)) return t(key)
   return error.message
 }
 
@@ -90,7 +95,7 @@ async function csrfToken(signal: AbortSignal): Promise<string> {
   const existing = readCookie(CSRF_COOKIE)
   if (existing) return existing
   const response = await fetch(`${API_PREFIX}/auth/csrf`, { credentials: 'same-origin', signal })
-  if (!response.ok) throw new ApiError(response.status, 'csrf_unavailable', 'Could not start a secure session. Please reload.')
+  if (!response.ok) throw new ApiError(response.status, 'csrf_unavailable', t('api.csrf'))
   const body = (await response.json()) as { csrf_token: string }
   return body.csrf_token
 }
@@ -99,7 +104,7 @@ function responseError(status: number, payload: unknown, silent401 = false): Api
   if (status === 401 && !silent401) onUnauthorized?.()
   const error = (payload as { error?: { code: string; message: string; details?: FieldIssue[] } } | null)?.error
   if (status === 403 && error?.code === 'forbidden') onForbidden?.()
-  return new ApiError(status, error?.code ?? 'http_error', error?.message ?? 'Something went wrong. Please try again.', error?.details)
+  return new ApiError(status, error?.code ?? 'http_error', error?.message ?? t('api.generic'), error?.details)
 }
 
 /** XMLHttpRequest exposes upload progress while using the same session and CSRF rules as fetch. */
@@ -118,8 +123,8 @@ export async function uploadWithProgress(path: string, file: File, onProgress: (
       if (request.status === 201) resolve()
       else reject(responseError(request.status, request.response))
     }
-    request.onerror = () => reject(new ApiError(0, 'network_error', 'Could not reach the server. Please try again.'))
-    request.ontimeout = () => reject(new ApiError(0, 'timeout', 'The upload timed out. Please try again.'))
+    request.onerror = () => reject(new ApiError(0, 'network_error', t('api.unreachable')))
+    request.ontimeout = () => reject(new ApiError(0, 'timeout', t('api.uploadTimeout')))
     request.send(file)
   })
 }
@@ -173,7 +178,7 @@ export async function apiResponse(path: string, options: ApiOptions = {}): Promi
     throw new ApiError(
       0,
       timedOut ? 'timeout' : 'network_error',
-      timedOut ? 'The server took too long to answer. Please try again.' : 'Could not reach the server. Please try again.',
+      timedOut ? t('api.timeout') : t('api.unreachable'),
     )
   } finally {
     timeout.cancel()

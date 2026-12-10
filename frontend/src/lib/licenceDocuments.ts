@@ -1,3 +1,4 @@
+import { t } from '../i18n/core'
 import { uploadWithProgress } from './api'
 
 export interface LicenceDocument {
@@ -26,15 +27,15 @@ export function documentsPath(id: string, admin = false): string {
 
 export async function documentIssue(file: File): Promise<string | undefined> {
   const format = FORMATS[file.type]
-  if (!format || !format.extensions.test(file.name)) return `${file.name}: choose a PDF, JPEG or PNG file.`
-  if (file.size === 0 || file.size > DOCUMENT_LIMIT) return `${file.name}: choose a non-empty file up to 5 MiB.`
-  if ([...file.name].length > 255 || /[/\\\p{C}]/u.test(file.name)) return 'Use a file name of up to 255 characters without path separators.'
+  if (!format || !format.extensions.test(file.name)) return t('validation.docType', { name: file.name })
+  if (file.size === 0 || file.size > DOCUMENT_LIMIT) return t('validation.docSize', { name: file.name })
+  if ([...file.name].length > 255 || /[/\\\p{C}]/u.test(file.name)) return t('validation.docName')
   const actual = new Uint8Array(await file.slice(0, format.signature.length).arrayBuffer())
-  if (!format.signature.every((byte, i) => actual[i] === byte)) return `${file.name}: the file contents do not match its type.`
+  if (!format.signature.every((byte, i) => actual[i] === byte)) return t('validation.docContents', { name: file.name })
 }
 
 export async function validateDocuments(files: File[]): Promise<string | undefined> {
-  if (files.length > MAX_DOCUMENTS) return 'Choose up to ten files.'
+  if (files.length > MAX_DOCUMENTS) return t('validation.docCount')
   for (const file of files) {
     const issue = await documentIssue(file)
     if (issue) return issue

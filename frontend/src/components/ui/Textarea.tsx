@@ -2,6 +2,7 @@ import type { TextareaHTMLAttributes } from 'react'
 
 import { Field } from './Field'
 import { controlClass } from './control-styles'
+import { ltr } from '../../i18n/core'
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string
@@ -11,7 +12,7 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
 
 /** Multi-line text input. Shows a live character count when maxLength is set. */
 export function Textarea({ id, label, error, hint, required, className, maxLength, value, rows = 4, ...rest }: TextareaProps) {
-  const count = typeof value === 'string' && maxLength ? `${value.length}/${maxLength}` : undefined
+  const count = typeof value === 'string' && maxLength ? ltr(`${value.length}/${maxLength}`) : undefined
   return (
     <Field id={id} label={label} error={error} hint={hint ?? count} required={required} className={className}>
       {(a11y) => (

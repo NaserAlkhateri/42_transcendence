@@ -1,5 +1,7 @@
 // Types and helpers for GET /api/v1/vehicles/{vin}/timeline (backend/app/api/v1/vehicles.py).
 
+import { formatDate, formatNumber, labels, t } from '../i18n/core'
+
 export type RecordCategory = 'maintenance' | 'repair'
 export type TimelineOrder = 'asc' | 'desc'
 export type CorrectionReason = 'odometer' | 'service_date' | 'work_done' | 'category' | 'other'
@@ -9,6 +11,11 @@ export interface VehicleSummary {
   make: string | null
   model: string | null
   model_year: number | null
+}
+
+export interface VinDecode extends VehicleSummary {
+  source: 'offline' | 'vpic'
+  model_year_candidates: number[]
 }
 
 export interface TimelineRecord {
@@ -30,17 +37,18 @@ export interface VehicleTimeline {
   /** null: a valid VIN nobody has recorded yet (the page offers "Watch"). */
   vehicle: VehicleSummary | null
   records: TimelineRecord[]
+  decoded: VinDecode
 }
 
-export const CATEGORY_LABELS: Record<RecordCategory, string> = { maintenance: 'Maintenance', repair: 'Repair' }
+export const CATEGORY_LABELS: Record<RecordCategory, string> = labels({ maintenance: 'category.maintenance', repair: 'category.repair' })
 
-export const CORRECTION_REASON_LABELS: Record<CorrectionReason, string> = {
-  odometer: 'Odometer reading',
-  service_date: 'Service date',
-  work_done: 'Work done',
-  category: 'Category',
-  other: 'Other',
-}
+export const CORRECTION_REASON_LABELS: Record<CorrectionReason, string> = labels({
+  odometer: 'reason.odometer',
+  service_date: 'reason.service_date',
+  work_done: 'reason.work_done',
+  category: 'reason.category',
+  other: 'reason.other',
+})
 
 /** Keep each corrected original directly under the correction that replaces it (a chain stacks newest fix
  *  first), so the pair reads together whatever their dates. Everything else keeps the API's order. */
@@ -99,26 +107,15 @@ export function describeVehicle(vehicle: VehicleSummary | null): string | undefi
 
 /** Service dates are calendar dates (YYYY-MM-DD): format in UTC so no time zone shifts them by a day. */
 export function formatServiceDate(isoDate: string): string {
-  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
+  return formatDate(isoDate, 'day')
 }
 
 /** 11/04/2026, the table format in doc/UAE_MARKET.md. A calendar date (YYYY-MM-DD) is shown as is; a
  *  timestamp is shown as its date in the UAE (UTC+4). */
 export function formatTableDate(value: string): string {
-  const calendarDate = ISO_DATE.test(value)
-  return new Date(calendarDate ? `${value}T00:00:00Z` : value).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: calendarDate ? 'UTC' : 'Asia/Dubai',
-  })
+  return formatDate(value, 'table', 'Asia/Dubai')
 }
 
 export function formatOdometer(km: number): string {
-  return `${new Intl.NumberFormat('en-GB').format(km)} km`
+  return t('format.km', { km: formatNumber(km) })
 }

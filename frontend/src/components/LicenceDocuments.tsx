@@ -5,17 +5,21 @@ import { downloadFile } from '../lib/download'
 import { DOCUMENT_ACCEPT, documentIssue, documentsPath, uploadDocuments, validateDocuments, type LicenceDocument } from '../lib/licenceDocuments'
 import { DocumentPreview } from './DocumentPreview'
 import { Button, Card, FormAlert, Modal } from './ui'
+import { formatNumber } from '../i18n/core'
+import { useT } from '../i18n/context'
+import { LtrText } from '../i18n/LtrText'
 
 export function DocumentPicker({ files, onChange, disabled }: {
   files: File[]; onChange: (files: File[]) => void; disabled: boolean
 }) {
   const id = useId()
+  const t = useT()
   const [preview, setPreview] = useState<File>()
   const [issue, setIssue] = useState<string>()
 
   return <div className="flex flex-col gap-2">
-    <label htmlFor={id} className="font-medium">Licence and trade documents</label>
-    <p id={`${id}-hint`} className="text-sm text-ink-600">PDF, JPEG or PNG, up to 5 MiB per file.</p>
+    <label htmlFor={id} className="font-medium">{t('docs.label')}</label>
+    <p id={`${id}-hint`} className="text-sm text-ink-600">{t('docs.hint')}</p>
     <input id={id} aria-describedby={`${id}-hint`} type="file" multiple accept={DOCUMENT_ACCEPT} disabled={disabled}
       onChange={(event) => {
         onChange(Array.from(event.currentTarget.files ?? []))
@@ -25,13 +29,13 @@ export function DocumentPicker({ files, onChange, disabled }: {
     <FormAlert message={issue} />
     {files.length ? <ul className="space-y-2 text-sm">
       {files.map((file, i) => <li key={`${i}-${file.name}`} className="flex flex-wrap items-center gap-x-3">
-        <span className="break-all">{file.name}</span>
-        <Button variant="ghost" size="sm" disabled={disabled} aria-label={`Preview selected ${file.name}`} onClick={() => {
+        <LtrText className="break-all">{file.name}</LtrText>
+        <Button variant="ghost" size="sm" disabled={disabled} aria-label={t('docs.previewSelected', { name: file.name })} onClick={() => {
           void documentIssue(file).then((problem) => { setIssue(problem); if (!problem) setPreview(file) })
-            .catch(() => setIssue('Could not read that file.'))
-        }}>Preview</Button>
-        <Button variant="ghost" size="sm" disabled={disabled} aria-label={`Remove selected ${file.name}`}
-          onClick={() => { onChange(files.filter((_, index) => index !== i)); setIssue(undefined) }}>Remove selection</Button>
+            .catch(() => setIssue(t('docs.readFailed')))
+        }}>{t('docs.preview')}</Button>
+        <Button variant="ghost" size="sm" disabled={disabled} aria-label={t('docs.removeSelected', { name: file.name })}
+          onClick={() => { onChange(files.filter((_, index) => index !== i)); setIssue(undefined) }}>{t('docs.removeSelection')}</Button>
       </li>)}
     </ul> : null}
     {preview ? <DocumentPreview name={preview.name} blob={preview} onClose={() => setPreview(undefined)} /> : null}
@@ -39,15 +43,17 @@ export function DocumentPicker({ files, onChange, disabled }: {
 }
 
 export function DocumentProgress({ percent }: { percent: number | undefined }) {
+  const t = useT()
   return percent === undefined ? null : <div className="flex items-center gap-3">
-    <progress aria-label="Document upload progress" max="100" value={percent} />
-    <span className="text-sm">{percent}%</span>
+    <progress aria-label={t('docs.progress')} max="100" value={percent} />
+    <span className="text-sm" dir="ltr">{formatNumber(percent ?? 0)}%</span>
   </div>
 }
 
 export function DocumentList({ documents, path, onRemoved }: {
   documents: LicenceDocument[]; path: string; onRemoved?: (document: LicenceDocument) => void
 }) {
+  const t = useT()
   const [preview, setPreview] = useState<{ name: string; blob: Blob }>()
   const [confirming, setConfirming] = useState<LicenceDocument>()
   const [busy, setBusy] = useState(false)
@@ -68,33 +74,33 @@ export function DocumentList({ documents, path, onRemoved }: {
         const url = `${path}/${file.id}`
         return <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
           <div className="min-w-0">
-            <p className="break-all text-sm font-medium">{file.file_name}</p>
-            {file.deleted_at ? <p className="text-sm text-ink-600">Document removed</p> : null}
+            <p className="break-all text-sm font-medium"><LtrText>{file.file_name}</LtrText></p>
+            {file.deleted_at ? <p className="text-sm text-ink-600">{t('docs.removed')}</p> : null}
           </div>
           <div className="flex flex-wrap gap-1">
             {!file.deleted_at ? <>
-              <Button variant="ghost" size="sm" disabled={busy} aria-label={`Preview ${file.file_name}`}
+              <Button variant="ghost" size="sm" disabled={busy} aria-label={t('docs.previewFile', { name: file.file_name })}
                 onClick={() => void act(async () => {
                   const response = await apiResponse(url)
                   setPreview({ name: file.file_name, blob: await response.blob() })
-                })}>Preview</Button>
-              <Button variant="ghost" size="sm" disabled={busy} aria-label={`Download ${file.file_name}`}
-                onClick={() => void act(async () => { await downloadFile(url, { fallbackName: file.file_name }) })}>Download</Button>
+                })}>{t('docs.preview')}</Button>
+              <Button variant="ghost" size="sm" disabled={busy} aria-label={t('docs.downloadFile', { name: file.file_name })}
+                onClick={() => void act(async () => { await downloadFile(url, { fallbackName: file.file_name }) })}>{t('docs.download')}</Button>
             </> : null}
             {onRemoved && (!file.deleted_at || file.removal_pending) ? (
               <Button variant="danger" size="sm" disabled={busy} onClick={() => setConfirming(file)}>
-                {file.removal_pending ? 'Retry removal' : 'Remove document'}
+                {file.removal_pending ? t('docs.retryRemoval') : t('docs.remove')}
               </Button>
             ) : null}
           </div>
         </li>
       })}
-    </ul> : <p className="text-sm text-ink-600">No licence documents uploaded.</p>}
+    </ul> : <p className="text-sm text-ink-600">{t('docs.none')}</p>}
     {preview ? <DocumentPreview name={preview.name} blob={preview.blob} onClose={() => setPreview(undefined)} /> : null}
-    {confirming && onRemoved ? <Modal open title="Remove licence document?"
+    {confirming && onRemoved ? <Modal open title={t('docs.confirmTitle')}
       onClose={() => { if (!busy) setConfirming(undefined) }}
       footer={<>
-        <Button variant="secondary" disabled={busy} onClick={() => setConfirming(undefined)}>Cancel</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => setConfirming(undefined)}>{t('ui.cancel')}</Button>
         <Button variant="danger" loading={busy} onClick={() => void act(async () => {
           try {
             onRemoved(await http.delete<LicenceDocument>(`${path}/${confirming.id}`))
@@ -107,15 +113,16 @@ export function DocumentList({ documents, path, onRemoved }: {
           } finally {
             setConfirming(undefined)
           }
-        })}>Remove document</Button>
+        })}>{t('docs.remove')}</Button>
       </>}>
-      <p>This removes {confirming.file_name} from storage and records the removal in the audit log.</p>
+      <p>{t('docs.confirmBody', { name: confirming.file_name })}</p>
     </Modal> : null}
   </>
 }
 
 export function EntityDocuments({ id }: { id: string }) {
   const path = documentsPath(id)
+  const t = useT()
   const [documents, setDocuments] = useState<LicenceDocument[]>([])
   const [files, setFiles] = useState<File[]>([])
   const [issue, setIssue] = useState<string>()
@@ -148,13 +155,13 @@ export function EntityDocuments({ id }: { id: string }) {
     }
   }
 
-  return <Card title="Licence documents">
+  return <Card title={t('docs.title')}>
     <DocumentList documents={documents} path={path} />
     <form className="mt-4 flex flex-col items-start gap-3" onSubmit={upload}>
       <FormAlert message={issue} />
       <DocumentPicker files={files} onChange={setFiles} disabled={busy} />
       <DocumentProgress percent={progress} />
-      <Button type="submit" disabled={!files.length} loading={busy}>Upload documents</Button>
+      <Button type="submit" disabled={!files.length} loading={busy}>{t('docs.upload')}</Button>
     </form>
   </Card>
 }

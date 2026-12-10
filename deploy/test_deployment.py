@@ -33,8 +33,22 @@ def compose(project, *args, **kwargs):
     return run(project, "docker", "compose", *args, **kwargs)
 
 
+def check_http_redirect():
+    # Compose publishes HTTP on IPv4. Preserve the public host in the request.
+    conn = http.client.HTTPConnection("127.0.0.1", timeout=5)
+    try:
+        conn.request("GET", "/health", headers={"Host": "localhost"})
+        redirect = conn.getresponse()
+        assert redirect.status == 308, f"HTTP /health returned {redirect.status}, expected 308"
+        location = redirect.getheader("Location")
+        assert location == BASE_URL + "/health", f"Unexpected HTTPS redirect: {location!r}"
+    finally:
+        conn.close()
+
+
 def https_client(project):
-    # Caddy может создать локальный CA чуть позже запуска своего контейнера.
+    # Wait for the local CA and both published ports before testing application routes.
+    last_error = None
     for _ in range(30):
         try:
             ca = compose(project, "exec", "-T", "caddy", "cat", ROOT_CA, capture_output=True, text=True).stdout
@@ -45,10 +59,12 @@ def https_client(project):
                 urllib.request.HTTPCookieProcessor(cookies),
             )
             assert json.loads(request(client, "/health")) == {"status": "ok", "database": "ok"}
+            check_http_redirect()
             return client, cookies
-        except (subprocess.CalledProcessError, urllib.error.URLError, TimeoutError):
+        except (subprocess.CalledProcessError, OSError) as error:
+            last_error = error
             time.sleep(1)
-    raise RuntimeError("Caddy and the HTTPS health endpoint did not become ready")
+    raise RuntimeError("Caddy did not become ready on HTTP and HTTPS") from last_error
 
 
 def request(client, path, *, method="GET", data=None, headers=None, status=200):
@@ -76,14 +92,6 @@ def login(client, cookies, password):
 
 
 def check_startup(client):
-    conn = http.client.HTTPConnection("localhost", timeout=5)
-    try:
-        conn.request("GET", "/health")
-        redirect = conn.getresponse()
-        assert redirect.status == 308
-        assert redirect.getheader("Location") == BASE_URL + "/health"
-    finally:
-        conn.close()
     page = request(client, "/")
     assert b"<title>Sijil</title>" in page
     assert VIN.encode() in request(client, f"/api/v1/vehicles/{VIN}/timeline")

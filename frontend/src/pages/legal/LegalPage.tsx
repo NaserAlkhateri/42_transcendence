@@ -1,5 +1,8 @@
+import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
+import { isLanguage } from '../../i18n/core'
+import { useLanguage } from '../../i18n/context'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import type { BilingualDocument, LegalLanguage } from './types'
 
@@ -8,14 +11,38 @@ const LANGUAGE_LABELS: Record<LegalLanguage, { label: string; switchTo: string }
   ar: { label: 'العربية', switchTo: 'اقرأ بالعربية' },
 }
 
-/** One legal document in English or Arabic. The language is in the URL (?lang=ar), so a link can point
- * straight at the Arabic text and nothing is stored in the browser. */
+const UPDATED_LABEL: Record<LegalLanguage, string> = { en: 'Last updated: ', ar: 'آخر تحديث: ' }
+const CONTENTS_LABEL: Record<LegalLanguage, string> = { en: 'Contents', ar: 'المحتويات' }
+
+/** One legal document in English or Arabic. It follows the app-wide language (HA-03). A link can still point
+ *  straight at the Arabic text with ?lang=ar: opening it switches the whole app to Arabic, and the address keeps
+ *  ?lang=ar while the page is in Arabic so it can be shared. */
 export function LegalPage({ document: bilingual, otherPage }: {
   document: BilingualDocument
   otherPage: { to: string; label: Record<LegalLanguage, string> }
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const language: LegalLanguage = searchParams.get('lang') === 'ar' ? 'ar' : 'en'
+  const { language, setLanguage } = useLanguage()
+  const requested = searchParams.get('lang')
+
+  // ?lang= in the address (a shared link, or the link at the bottom of the other document) wins.
+  useEffect(() => {
+    if (isLanguage(requested)) setLanguage(requested)
+  }, [requested, setLanguage])
+
+  // When the language changes (this page's button or the header switcher), keep the address in step.
+  const previous = useRef(language)
+  useEffect(() => {
+    if (previous.current === language) return
+    previous.current = language
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params)
+      if (language === 'ar') next.set('lang', 'ar')
+      else next.delete('lang')
+      return next
+    }, { replace: true })
+  }, [language, setSearchParams])
+
   const doc = bilingual[language]
   const other: LegalLanguage = language === 'en' ? 'ar' : 'en'
   useDocumentTitle(doc.title)
@@ -29,13 +56,13 @@ export function LegalPage({ document: bilingual, otherPage }: {
             type="button"
             lang={other}
             className="text-sm font-medium text-brand-800 underline"
-            onClick={() => setSearchParams(other === 'ar' ? { lang: 'ar' } : {}, { replace: true })}
+            onClick={() => setLanguage(other)}
           >
             {LANGUAGE_LABELS[other].switchTo}
           </button>
         </div>
         <p className="text-sm text-ink-600">
-          {language === 'ar' ? 'آخر تحديث: ' : 'Last updated: '}
+          {UPDATED_LABEL[language]}
           {doc.updated}
         </p>
         {doc.intro.map((paragraph) => (
@@ -43,8 +70,8 @@ export function LegalPage({ document: bilingual, otherPage }: {
         ))}
       </header>
 
-      <nav aria-label={language === 'ar' ? 'المحتويات' : 'Contents'} className="rounded-card border border-ink-200 bg-white p-4">
-        <h2 className="mb-2 text-base">{language === 'ar' ? 'المحتويات' : 'Contents'}</h2>
+      <nav aria-label={CONTENTS_LABEL[language]} className="rounded-card border border-ink-200 bg-white p-4">
+        <h2 className="mb-2 text-base">{CONTENTS_LABEL[language]}</h2>
         <ol className="list-decimal space-y-1 ps-5 text-sm">
           {doc.sections.map((section) => (
             <li key={section.id}>
