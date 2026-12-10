@@ -319,7 +319,7 @@ How each module is built and how to demonstrate it. API details are in [`backend
 | Member | Tasks and parts where AI assisted |
 | --- | --- |
 | Agegnew | Scaffolding the backend and models, the mileage-flag and import transaction logic and their concurrency tests, the PDF layout, search and import/export, merge-conflict resolution, the final code review of NA-03 to NA-07, the HA-08 accessibility pass, and drafting the README and progress notes. |
-| Naser | Implementation, tests and documentation of their cards NA-01 to NA-07. |
+| Naser | The session, CSRF and Argon2id auth code with the signup/login/profile pages (NA-01), the role dependencies, user CRUD API and role-based navigation (NA-02), the organisation registration and approve/reject/resubmit flow (NA-03), the member and staff-account endpoints and pages (NA-04), the partner key model, rate limiter and `doc/PARTNER_API.md` (NA-05), the throttling, session rotation, row-locked last-admin checks and the cross-organisation test matrix (NA-06), first drafts of the Privacy Policy and Terms in both languages (NA-07), and checking the Arabic wording against the UI glossary (NA-09). I wrote the acceptance criteria and reviewed and tested each change. |
 | Veronika | The Dockerfiles, Compose and Caddy configuration and startup instructions (VE-02), the document API, storage and upload/preview UI (VE-03), Redis and the WebSocket API with reconnect (VE-04), the notification API and inbox (VE-05), the deployment docs and ERD check (VE-06), the CI workflow, recovery scripts and smoke test (VE-08), and the offline decoder with vPIC integration (VE-09). |
 | Hassan | Implementation, tests and documentation of their cards HA-01 to HA-07. |
 
