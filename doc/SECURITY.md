@@ -24,11 +24,12 @@ What protects Sijil today, where it lives in the code, and what the rest of the 
 | Login attempts per IP | 30 per 15 min | 429 + `Retry-After` |
 | Failed logins per email | 10 per 15 min, then that email is locked for the window | 429, also for emails that don't exist |
 | Signups per IP | 10 per hour | 429 |
+| Business registrations per account | 5 per hour | 429 |
 | Wrong current password on `/me/password`, per user | 10 per 15 min | 429 |
 | Partner API, per key | 60 per minute, with `X-RateLimit-*` headers | 429 |
 | Failed partner authentication, per IP | 60 per minute | 429 |
 
-The limits are settings (`app/core/config.py`, documented in `backend/.env.example`). Counters live in process memory (`app/services/rate_limit.py`), which is correct for one API container; move them to Redis before running several.
+The per-email login lock is a trade-off: anyone who knows an address can keep that account locked for the window by failing on purpose. For this demo we prefer that to unlimited password guessing; a production system would add a CAPTCHA or a second factor instead of a hard lock. The limits are settings (`app/core/config.py`, documented in `backend/.env.example`). Counters live in process memory (`app/services/rate_limit.py`), which is correct for one API container; move them to Redis before running several.
 
 **Behind Caddy, uvicorn must run with `--proxy-headers --forwarded-allow-ips=<caddy>`.** Otherwise every request appears to come from Caddy's address, and one attacker locks everyone out of the per-IP limits.
 
@@ -37,7 +38,8 @@ The limits are settings (`app/core/config.py`, documented in `backend/.env.examp
 - Every protected route checks the role **and the organization**: `CurrentUser`, `PlatformAdmin` and `require_org_role` in `app/auth/`. The UI hides what a role can't use, but the API decides.
 - Entity roles count only in an **approved** organization and only for an **active** membership.
 - Nobody grants a role they don't hold: entity admins can assign entity roles in their own organization only, and platform roles are changed by platform admins only.
-- There is always at least one active **platform admin** and, per organization, one active **entity admin**. Both checks lock the rows they count, so two admins removing each other at the same moment can't leave none (`tests/test_security.py`, `tests/test_members_api.py`).
+- There is always at least one active **platform admin** and, per organization, one active **entity admin** with an enabled account. The platform-admin check locks the admin rows; the entity-admin check locks the organization row on every path (entity admins, platform admins, and disabling or deleting an account). So two admins removing each other at the same moment can't leave none (`tests/test_security.py`, `tests/test_members_api.py`, `tests/test_admin_users_api.py`).
+- Once a platform admin approves an organization, its entity admins can't change the verified name, type or trade licence number. Public timelines and the partner API show that name next to each record, so only a platform admin can change it. Business registrations are throttled per account.
 - Only platform admins reset passwords. An entity admin can't: a member may be someone's personal account.
 - `tests/test_cross_org_access.py` calls every organization-scoped route as another organization's admin and expects 403 with nothing changed.
 - Service history is append-only. A database trigger refuses UPDATE and DELETE, and partner keys are read-only for vehicle data.

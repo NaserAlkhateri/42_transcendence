@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 /**
  * Sijil end-to-end tests (HA-07). The suite runs against a running stack:
  * - local: `npx vite preview` (proxies /api to uvicorn on :8000) -> E2E_BASE_URL=http://localhost:4173
- * - Docker Compose: Caddy on https://localhost:8443 (self-signed) -> E2E_BASE_URL=https://localhost:8443
+ * - Docker Compose: Caddy on https://localhost (local CA) -> E2E_BASE_URL=https://localhost
  * Demo accounts come from the backend seed; E2E_DEMO_PASSWORD must equal SEED_DEMO_PASSWORD.
  */
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:4173'

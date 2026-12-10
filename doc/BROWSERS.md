@@ -1,6 +1,6 @@
 # Sijil - Browser support (HA-07)
 
-Module: **Minor - Support for additional browsers.** Chrome is mandatory. The team supports **Firefox** and **Microsoft Edge** as well. Every feature is covered by one Playwright suite, [`e2e/`](../e2e), which runs unchanged in all three browsers and on a 375 px phone viewport.
+Module: **Minor - Support for additional browsers.** Chrome is mandatory. The team supports **Firefox** and **Microsoft Edge** as well. One Playwright suite, [`e2e/`](../e2e), runs unchanged in all three browsers and on a 375 px phone viewport. It covers the main flows of every role; the few features it does not drive automatically (licence upload, live WebSocket updates, notifications) are checked by hand in each browser, as listed under the limitations below.
 
 ## Supported browsers
 

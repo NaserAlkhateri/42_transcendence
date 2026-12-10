@@ -146,7 +146,7 @@ erDiagram
     users |o--o{ audit_events : acts
 ```
 
-The physical schema is defined by `backend/app/models/` plus `backend/alembic/versions/`. Migration `0004` is the current head. Before BU-03 ships, the legacy `attachments` table from `0001` must be replaced by `organization_documents`; service-record attachments are deliberately out of scope. Before VIN enrichment ships, `vehicles` must gain `body_class`, `engine`, `decode_source` and `decoded_at`. Each change needs a forward Alembic migration, seed/factory updates and schema tests.
+The physical schema is defined by `backend/app/models/` plus `backend/alembic/versions/`. Migration `0006` is the current head. Licence documents live in `organization_documents` (`0005`, VE-03). The unused `attachments` table from `0001` was dropped in `0006`: service records have no files. The current tables, relations and key field types are in [`DATABASE.md`](DATABASE.md).
 
 ### Critical transaction rules
 
@@ -292,5 +292,5 @@ Every frame contains `v` and `type`. Server events additionally contain a global
 
 - The modular monolith keeps transactions and a three-week delivery manageable, but module boundaries must be enforced in code review.
 - Redis pub/sub is intentionally non-durable; REST refetch on reconnect is mandatory.
-- BU-02 implements the documented Compose/Caddy boundary. BU-03 replaces the legacy attachment model. BU-04 implements the AsyncAPI socket contract. BU-05 creates persistent notifications from authorized internal events.
+- VE-02 implements the documented Compose/Caddy boundary. VE-03 stores licence documents in `organization_documents`. VE-04 implements the AsyncAPI socket contract. VE-05 creates persistent notifications from authorized internal events.
 - A future split into services is not justified unless independent scaling or ownership becomes a measured problem.

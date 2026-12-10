@@ -1,6 +1,6 @@
 # Sijil design system (HA-02)
 
-The public `/design-system` route is a lazy-loaded, interactive component showcase linked from the footer. All existing pages use shared UI and the token palette; no HA-03 localization or later business features are included. Peer approval is required before the module is signed off.
+The public `/design-system` route is a lazy-loaded, interactive component showcase linked from the footer. All pages use the shared UI and the token palette. Since HA-03 every component reads its text from the English/Arabic catalogs and uses logical (start/end) spacing, so the whole kit mirrors in Arabic ([`I18N.md`](I18N.md)).
 
 ## Foundations
 
@@ -87,4 +87,4 @@ Both checks were confirmed to fail on the real defects before the fixes landed.
 
 **Real-browser checks.** 26 Playwright checks against the production build in Chromium, all passing with zero unexpected console or page errors: modal open/Escape/backdrop-versus-panel click/close button with focus restored to the trigger each time, `:modal` focus trapping and background inertness, pagination across 3 pages on both the showcase and a 45-row admin table, label/hint/error wiring and the disabled `aria-busy` submit state, no sideways scrolling on any route at 375px with the admin table scrolling inside its own box, the mobile menu, login redirect-back, and the consumer-versus-admin role guard.
 
-> These browser checks ran against a **stub API**, not the FastAPI backend: `backend/` needs PostgreSQL 16 and its own test suite needs Docker (testcontainers), neither of which was available. Everything above verifies frontend behaviour and the shape of the API contract. **End-to-end verification against the real backend is still outstanding** and should happen before this module is signed off.
+> These first checks ran against a stub API. Since HA-07 the Playwright suite in [`e2e/`](../e2e) runs the real pages against the full Compose stack in Chromium, Firefox and Edge on every pull request ([`BROWSERS.md`](BROWSERS.md)).
