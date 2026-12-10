@@ -67,7 +67,7 @@ export const membersEn = {
 
 export const membersAr: Translation<typeof membersEn> = {
   "docs.label": "الرخصة والمستندات التجارية",
-  "docs.hint": "PDF أو JPEG أو PNG، بحد أقصى 5 MiB لكل ملف.",
+  "docs.hint": "PDF أو JPEG أو PNG، بحد أقصى 5 ميغابايت لكل ملف.",
   "docs.previewSelected": "معاينة الملف المحدد {name}",
   "docs.readFailed": "تعذّرت قراءة هذا الملف.",
   "docs.preview": "معاينة",
@@ -124,7 +124,7 @@ export const membersAr: Translation<typeof membersEn> = {
   "members.emailLabel": "البريد الإلكتروني:",
   "members.tempLabel": "كلمة المرور المؤقتة:",
   "members.fullName": "الاسم الكامل",
-  "members.workEmail": "البريد الإلكتروني للعمل",
+  "members.workEmail": "بريد العمل الإلكتروني",
   "members.newRole": "دور الحساب الجديد",
   "members.create": "إنشاء الحساب",
 }
