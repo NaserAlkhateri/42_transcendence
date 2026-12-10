@@ -1,7 +1,6 @@
 """One pub/sub reader per API process, with bounded per-socket queues and indexed delivery."""
 
 import asyncio
-import json
 import logging
 from collections import defaultdict
 from contextlib import asynccontextmanager, suppress

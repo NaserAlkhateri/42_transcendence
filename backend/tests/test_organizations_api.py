@@ -154,12 +154,12 @@ def test_entity_admin_edits_details_staff_cannot(app: FastAPI, client: TestClien
     add_member(db, org, staff, MemberRole.ENTITY_STAFF)
     login(client, boss.email)
 
-    response = client.patch(f"{ORGS}/{org.id}", json={"name": "Falcon Bay Tyres", "emirate": "Sharjah"}, headers=csrf(client))
+    response = client.patch(f"{ORGS}/{org.id}", json={"name": "Old Name", "emirate": "Sharjah"}, headers=csrf(client))
 
     assert response.status_code == 200
-    assert (response.json()["name"], response.json()["emirate"]) == ("Falcon Bay Tyres", "Sharjah")
+    assert (response.json()["name"], response.json()["emirate"]) == ("Old Name", "Sharjah")
     event = db.scalar(select(AuditEvent).where(AuditEvent.action == "organization.updated"))
-    assert event.details["changes"]["name"] == ["Old Name", "Falcon Bay Tyres"]
+    assert event.details["changes"] == {"emirate": ["Dubai", "Sharjah"]}
     with other_client(app) as staff_client:
         login(staff_client, staff.email)
         assert staff_client.patch(f"{ORGS}/{org.id}", json={"name": "Nope"}, headers=csrf(staff_client)).status_code == 403
@@ -174,7 +174,22 @@ def test_licence_number_is_locked_once_approved(client: TestClient, applicant: U
     response = client.patch(f"{ORGS}/{org_id}", json={"registration_number": "DXB-2"}, headers=csrf(client))
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "registration_locked"
-    assert client.patch(f"{ORGS}/{org_id}", json={"name": "Renamed Centre"}, headers=csrf(client)).status_code == 200
+    # The name and type were verified too, and public timelines show the name next to each record.
+    for change in ({"name": "Renamed Centre"}, {"kind": "dealership"}):
+        response = client.patch(f"{ORGS}/{org_id}", json=change, headers=csrf(client))
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "identity_locked"
+    assert client.patch(f"{ORGS}/{org_id}", json={"emirate": "Abu Dhabi"}, headers=csrf(client)).status_code == 200
+    assert admin_client.patch(f"{ADMIN_ORGS}/{org_id}", json={"name": "Renamed Centre"}, headers=csrf(admin_client)).status_code == 200
+
+
+def test_registrations_are_throttled_per_account(client: TestClient, applicant: User) -> None:
+    assert client.post(ORGS, json=registration(), headers=csrf(client)).status_code == 201
+    for number in range(4):  # one pending registration at a time; repeated attempts still count
+        assert client.post(ORGS, json=registration(registration_number=f"dxb-{number}"), headers=csrf(client)).status_code == 409
+    response = client.post(ORGS, json=registration(registration_number="dxb-9"), headers=csrf(client))
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "rate_limited"
 
 
 def test_rejected_registration_is_fixed_and_resubmitted(client: TestClient, applicant: User, admin_client: TestClient) -> None:

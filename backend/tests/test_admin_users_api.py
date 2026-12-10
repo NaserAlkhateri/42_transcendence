@@ -66,6 +66,49 @@ def test_admin_with_pending_temporary_password_is_blocked(client: TestClient, db
     assert client.get(USERS).json()["error"]["code"] == "password_change_required"
 
 
+# --- create -----------------------------------------------------------------------------------------
+
+
+def test_admin_creates_a_user_with_a_one_time_temporary_password(app: FastAPI, client: TestClient, db: Session, admin: User) -> None:
+    response = client.post(USERS, json={"email": "New.Owner@Example.ae", "full_name": " Mariam Al Nuaimi "}, headers=csrf(client))
+
+    assert response.status_code == 201
+    body = response.json()
+    assert (body["user"]["email"], body["user"]["full_name"], body["user"]["role"]) == ("new.owner@example.ae", "Mariam Al Nuaimi", "consumer")
+    created = db.scalar(select(User).where(User.email == "new.owner@example.ae"))
+    assert created.must_change_password and body["temporary_password"] not in created.password_hash
+    event = db.scalar(select(AuditEvent).where(AuditEvent.action == "user.created"))
+    assert event.target_id == str(created.id) and event.details == {"email": "new.owner@example.ae", "role": "consumer"}
+    with other_client(app) as newcomer:  # the temporary password works, but only to change it
+        newcomer.get("/api/v1/auth/csrf")
+        assert newcomer.post("/api/v1/auth/login", json={"email": "new.owner@example.ae", "password": body["temporary_password"]},
+                             headers=csrf(newcomer)).status_code == 200
+        assert newcomer.get(USERS).json()["error"]["code"] in {"password_change_required", "forbidden"}
+
+
+def test_admin_can_create_another_platform_admin(client: TestClient, db: Session, admin: User) -> None:
+    response = client.post(USERS, json={"email": "second.admin@example.ae", "full_name": "Second Admin", "role": "platform_admin"},
+                           headers=csrf(client))
+    assert response.status_code == 201
+    assert db.scalar(select(User).where(User.email == "second.admin@example.ae")).role == UserRole.PLATFORM_ADMIN
+
+
+def test_create_user_validates_and_rejects_a_taken_email(client: TestClient, db: Session, admin: User) -> None:
+    add_user(db, "taken@example.ae")
+    assert client.post(USERS, json={"email": "TAKEN@example.ae", "full_name": "Copy"}, headers=csrf(client)).json()["error"]["code"] == "email_taken"
+    for bad in ({"email": "not-an-email", "full_name": "X"}, {"email": "ok@example.ae", "full_name": "   "},
+                {"email": "ok@example.ae", "full_name": "X", "role": "entity_admin"}):
+        assert client.post(USERS, json=bad, headers=csrf(client)).status_code == 422
+    assert client.post(USERS, json={"email": "nocsrf@example.ae", "full_name": "X"}).status_code == 403
+
+
+def test_only_platform_admins_create_users(client: TestClient, db: Session) -> None:
+    boss = add_user(db, "boss@example.ae")
+    add_member(db, make_org(db), boss, MemberRole.ENTITY_ADMIN)
+    login(client, boss.email)
+    assert client.post(USERS, json={"email": "x@example.ae", "full_name": "X"}, headers=csrf(client)).status_code == 403
+
+
 # --- read -------------------------------------------------------------------------------------------
 
 
@@ -253,6 +296,28 @@ def test_delete_really_removes_the_user_but_keeps_history(app: FastAPI, client: 
     event = db.scalar(select(AuditEvent).where(AuditEvent.action == "user.deleted"))
     assert event.details["email"] == "leaver@example.ae" and event.actor_label == "root@example.ae"
     assert client.get(f"{USERS}/{staff_id}").status_code == 404
+
+
+def test_deleting_or_disabling_the_only_entity_admin_is_refused(client: TestClient, db: Session, admin: User) -> None:
+    org = make_org(db)
+    boss, staff = add_user(db, "boss@example.ae"), add_user(db, "tech@example.ae")
+    add_member(db, org, boss, MemberRole.ENTITY_ADMIN)
+    add_member(db, org, staff, MemberRole.ENTITY_STAFF)
+
+    for response in (
+        client.delete(f"{USERS}/{boss.id}", headers=csrf(client)),
+        client.patch(f"{USERS}/{boss.id}", json={"status": "disabled"}, headers=csrf(client)),
+    ):
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "last_entity_admin"
+    db.expire_all()
+    assert db.get(User, boss.id).status == UserStatus.ACTIVE
+
+    second = add_user(db, "second.boss@example.ae")
+    add_member(db, org, second, MemberRole.ENTITY_ADMIN)
+    assert client.patch(f"{USERS}/{boss.id}", json={"status": "disabled"}, headers=csrf(client)).status_code == 200
+    # A disabled account no longer counts as the organisation's other admin.
+    assert client.delete(f"{USERS}/{second.id}", headers=csrf(client)).json()["error"]["code"] == "last_entity_admin"
 
 
 def test_admin_cannot_delete_themselves(client: TestClient, admin: User) -> None:

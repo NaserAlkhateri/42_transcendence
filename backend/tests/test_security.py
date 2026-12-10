@@ -278,6 +278,19 @@ def test_oversized_bodies_are_refused(client: TestClient, monkeypatch: pytest.Mo
     assert response.json()["error"]["code"] == "payload_too_large"
 
 
+def test_streamed_bodies_without_a_length_are_cut_off(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A chunked request carries no Content-Length; the bytes are counted as they arrive instead.
+    monkeypatch.setattr(get_settings(), "max_request_bytes", 1_000)
+
+    def chunks():
+        for _ in range(4):
+            yield b"x" * 600
+
+    response = client.post("/api/v1/auth/login", content=chunks(), headers={"Content-Type": "application/json"})
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "payload_too_large"
+
+
 def test_unexpected_errors_use_the_error_shape_without_details(db: Session) -> None:
     app = create_app()
 

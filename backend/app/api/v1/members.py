@@ -76,7 +76,11 @@ def membership_payload(organization: Organization, membership: OrganizationMembe
 def add_membership(db: Session, actor: User, organization: Organization, member: User, role: MemberRole, action: str) -> OrganizationMember:
     membership = OrganizationMember(organization_id=organization.id, user_id=member.id, role=role)
     db.add(membership)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError as exc:  # a simultaneous add of the same person won the unique (organization, user) row
+        db.rollback()
+        raise ApiError(409, "already_member", "This person is already a member.") from exc
     record_audit(
         db, actor, action, "organization_member", membership.id,
         {"organization_id": str(organization.id), "user_id": str(member.id), "email": member.email, "role": str(role)},

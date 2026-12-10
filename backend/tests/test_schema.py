@@ -10,13 +10,15 @@ from tests.factories import make_org, make_record, make_user, make_vehicle
 
 EXPECTED_TABLES = {
     "users", "sessions", "organizations", "organization_members", "vehicles", "service_records",
-    "attachments", "watchlists", "notifications", "api_keys", "partner_watchlists", "audit_events",
+    "watchlists", "notifications", "api_keys", "partner_watchlists", "audit_events",
     "organization_documents",
 }
 
 
 def test_migration_creates_every_table(engine: Engine) -> None:
-    assert EXPECTED_TABLES <= set(inspect(engine).get_table_names())
+    tables = set(inspect(engine).get_table_names())
+    assert EXPECTED_TABLES <= tables
+    assert "attachments" not in tables  # dropped in 0006: never used
 
 
 def test_models_match_migrations(alembic_cfg: Config) -> None:

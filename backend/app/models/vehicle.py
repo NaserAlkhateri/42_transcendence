@@ -1,12 +1,12 @@
 import uuid
-from datetime import date, datetime
+from datetime import date
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, CreatedAt, UUIDPrimaryKey
-from app.models.enums import AttachmentScope, CorrectionReason, RecordCategory, db_enum
+from app.models.enums import CorrectionReason, RecordCategory, db_enum
 
 
 class Vehicle(UUIDPrimaryKey, CreatedAt, Base):
@@ -51,20 +51,3 @@ class ServiceRecord(UUIDPrimaryKey, CreatedAt, Base):
     )
     correction_reason: Mapped[CorrectionReason | None] = mapped_column(db_enum(CorrectionReason, "correction_reason"))
 
-
-class Attachment(UUIDPrimaryKey, CreatedAt, Base):
-    __tablename__ = "attachments"
-    __table_args__ = (CheckConstraint("size_bytes > 0", name="size_positive"),)
-
-    service_record_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("service_records.id", ondelete="RESTRICT"), index=True
-    )
-    uploaded_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-    object_key: Mapped[str] = mapped_column(String(512), unique=True)
-    file_name: Mapped[str] = mapped_column(String(255))
-    content_type: Mapped[str] = mapped_column(String(100))
-    size_bytes: Mapped[int]
-    access_scope: Mapped[AttachmentScope] = mapped_column(
-        db_enum(AttachmentScope, "attachment_scope"), default=AttachmentScope.ORGANIZATION
-    )
-    deleted_at: Mapped[datetime | None]

@@ -27,6 +27,20 @@ class AdminUserUpdate(BaseModel):
     status: UserStatus | None = None
 
 
+class AdminUserCreate(BaseModel):
+    """A platform admin creates a consumer or another platform admin. Entity staff are created from their
+    organization (they need a membership), so entity roles are not offered here."""
+
+    email: Email
+    full_name: FullName
+    role: UserRole = UserRole.CONSUMER
+
+
+class AdminUserCreated(BaseModel):
+    user: AdminUserOut
+    temporary_password: str  # shown once; the user must replace it at first sign-in
+
+
 class MembershipRoleUpdate(BaseModel):
     role: MemberRole
 

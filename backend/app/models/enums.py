@@ -64,7 +64,3 @@ class CorrectionReason(enum.StrEnum):
     CATEGORY = "category"
     OTHER = "other"
 
-
-class AttachmentScope(enum.StrEnum):
-    ORGANIZATION = "organization"  # submitting organization + platform admins
-    PLATFORM = "platform"  # platform admins only

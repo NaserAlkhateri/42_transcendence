@@ -26,7 +26,15 @@ from app.models import (
     UserStatus,
 )
 from app.schemas.auth import EffectiveRole
-from app.schemas.users import AdminUserOut, AdminUserUpdate, MembershipRoleUpdate, PasswordReset, UserPage
+from app.schemas.users import (
+    AdminUserCreate,
+    AdminUserCreated,
+    AdminUserOut,
+    AdminUserUpdate,
+    MembershipRoleUpdate,
+    PasswordReset,
+    UserPage,
+)
 from app.services.audit import record_audit
 from app.services.notifications import account_notice, member_notice, publish_notices
 from app.services.organizations import require_another_admin
@@ -116,6 +124,38 @@ def list_users(
     return UserPage(items=to_admin_user_outs(db, list(users)), total=total, page=page, page_size=page_size)
 
 
+def _require_other_entity_admins(db: Session, user: User) -> None:
+    """Disabling or deleting an account must not leave any of its organizations without an entity admin."""
+    for membership in db.scalars(
+        select(OrganizationMember).where(
+            OrganizationMember.user_id == user.id,
+            OrganizationMember.role == MemberRole.ENTITY_ADMIN,
+            OrganizationMember.status == MemberStatus.ACTIVE,
+        )
+    ):
+        require_another_admin(db, membership)
+
+
+@router.post("", response_model=AdminUserCreated, status_code=status.HTTP_201_CREATED)
+def create_user(body: AdminUserCreate, admin: PlatformAdmin, db: DbSession) -> AdminUserCreated:
+    """Create an account with a temporary password, returned once. Like a staff account or an admin reset,
+    the new user must replace it before doing anything else (there is no email delivery)."""
+    temporary_password = secrets.token_urlsafe(12)  # 16 URL-safe characters, ~96 bits
+    user = User(
+        email=body.email, full_name=body.full_name, password_hash=hash_password(temporary_password),
+        role=body.role, must_change_password=True,
+    )
+    db.add(user)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise ApiError(409, "email_taken", "An account with this email already exists.") from exc
+    record_audit(db, admin, "user.created", "user", user.id, {"email": user.email, "role": str(user.role)})
+    db.commit()
+    return AdminUserCreated(user=to_admin_user_outs(db, [user])[0], temporary_password=temporary_password)
+
+
 @router.get("/{user_id}", response_model=AdminUserOut)
 def get_user(user_id: uuid.UUID, _: PlatformAdmin, db: DbSession) -> AdminUserOut:
     return to_admin_user_outs(db, [_get_user(db, user_id)])[0]
@@ -132,6 +172,8 @@ def update_user(user_id: uuid.UUID, body: AdminUserUpdate, admin: PlatformAdmin,
         raise ApiError(409, "cannot_demote_self", "You cannot remove your own admin role or disable yourself.")
     if (body.role is not None and body.role != UserRole.PLATFORM_ADMIN) or body.status == UserStatus.DISABLED:
         _require_another_platform_admin(db, user)
+    if body.status == UserStatus.DISABLED and user.status != UserStatus.DISABLED:
+        _require_other_entity_admins(db, user)
 
     changes: dict[str, list] = {}
     for field in ("email", "full_name", "role", "status"):
@@ -171,6 +213,7 @@ def delete_user(user_id: uuid.UUID, admin: PlatformAdmin, db: DbSession) -> None
         raise ApiError(409, "cannot_delete_self", "You cannot delete your own account.")
     if user.role == UserRole.PLATFORM_ADMIN:
         _require_another_platform_admin(db, user)
+    _require_other_entity_admins(db, user)
     memberships = [
         {"organization_id": str(org.id), "organization_name": org.name, "role": str(m.role), "status": str(m.status)}
         for m, org in memberships_by_user(db, [user.id])[user.id]
