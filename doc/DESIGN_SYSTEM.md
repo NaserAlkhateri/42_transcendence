@@ -60,7 +60,7 @@ Import from `src/components/ui` (barrel). Components are typed and accept native
 | Icon | Typed local icon name, optional label and size |
 | Spinner | Accessible progress status with label and sm/md/lg sizes |
 
-`buttonClass()` styles router links without nesting interactive elements. `controlClass()` is available for custom native controls. The old `components/TextField` module is a compatibility wrapper exporting shared TextField/FormAlert and SubmitButton (`busy` maps to Button loading); new code imports the barrel directly.
+`buttonClass()` styles router links without nesting interactive elements. `controlClass()` is available for custom native controls. All form controls, including TextField and FormAlert, come from the `components/ui` barrel; there is no separate `components/TextField` module.
 
 ```tsx
 import { Button, Card, FormAlert, TextField, Table, Pagination } from '../components/ui'

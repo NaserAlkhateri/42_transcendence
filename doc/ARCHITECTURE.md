@@ -1,8 +1,8 @@
 # Sijil architecture and interface contracts
 
-**Status:** accepted architecture baseline for BU-01
+**Status:** architecture as built (VE-01), updated for the release
 
-**Last updated:** 19 November 2026
+**Last updated:** 10 December 2026
 
 **Owners:** technical lead for cross-cutting changes; feature owners for their modules
 
@@ -19,7 +19,7 @@ Changing an externally visible route, response, event name or event payload requ
 
 - Use a **modular monolith**, not microservices: one FastAPI process owns business rules and one React SPA owns the browser UI.
 - Expose a single HTTPS origin through Caddy. The browser never calls PostgreSQL, Redis or MinIO directly.
-- Keep PostgreSQL as the system of record. MinIO stores private organisation documents; Redis carries transient pub/sub messages and Celery jobs. Redis is never the source of truth.
+- Keep PostgreSQL as the system of record. MinIO stores private organisation documents; Redis carries transient pub/sub messages. Redis is never the source of truth.
 - Keep service history append-only. A correction is a new record linked to the original, never an edit or deletion.
 - Authenticate the browser with a server-side session referenced by a secure cookie. The partner API uses separate, hashed API keys and is read-only for vehicle history.
 - Use REST for durable state and WebSocket events as **invalidation hints**. After reconnecting or receiving an event, the client refetches authoritative REST state.
@@ -36,7 +36,6 @@ Changing an externally visible route, response, event name or event payload requ
 | Domain/data | SQLAlchemy 2, Alembic | Transactions, relational models and migrations |
 | Database | PostgreSQL | Durable application and audit data |
 | Object storage | MinIO | Private organisation licence/trade documents |
-| Jobs | Celery, Redis | Slow/background work; jobs must be retry-safe |
 | Real-time | FastAPI WebSockets, Redis pub/sub | Per-user notifications and per-VIN timeline invalidation |
 | Edge | Caddy | TLS, static SPA and `/api/*` reverse proxy |
 | Deployment | Docker Compose | One-command local/evaluation stack |
@@ -53,7 +52,7 @@ Browser / partner system
        /     \
  React SPA   FastAPI ---- optional HTTPS ----> NHTSA vPIC
                 |  \
-        PostgreSQL  Redis <----> Celery worker
+        PostgreSQL  Redis (pub/sub)
                 \
                  MinIO
 ```
@@ -77,8 +76,8 @@ Browser / partner system
 │   │   ├── models/          # SQLAlchemy persistence models
 │   │   ├── schemas/         # Pydantic boundary contracts
 │   │   ├── services/        # business transactions and domain events
-│   │   ├── reports/         # consumer-safe report rendering and bundled fonts
-│   │   └── workers/         # Celery tasks (added when the first job ships)
+│   │   ├── reports/         # consumer-safe PDF rendering and bundled fonts
+│   │   └── seed.py          # idempotent UAE demo data
 │   ├── alembic/             # ordered, immutable migrations
 │   └── tests/               # unit, API, security and concurrency tests
 ├── frontend/
@@ -86,21 +85,21 @@ Browser / partner system
 │       ├── auth/            # session state and route access
 │       ├── components/ui/   # design-system primitives
 │       ├── components/      # shared product components
-│       ├── features/        # feature modules when a page grows beyond one unit
+│       ├── i18n/            # typed English/Arabic catalogs and the locale provider
 │       ├── layouts/         # application shells
-│       ├── lib/             # typed HTTP/WS clients, validation and utilities
+│       ├── lib/             # typed HTTP client, validation and utilities
+│       ├── live/            # WebSocket client, reconnect and live notices
 │       ├── pages/           # route-level components
 │       └── routes/          # route definitions and guards
-├── contracts/               # protocols not generated directly by FastAPI
+├── contracts/               # protocols not generated directly by FastAPI (AsyncAPI)
+├── deploy/                  # Caddy and MinIO images, init, backup and deployment test
 ├── doc/                     # architecture, product, security and market decisions
-├── infra/caddy/             # Caddy configuration (BU-02)
-├── tests/e2e/               # cross-service Playwright journeys
-├── scripts/                 # repeatable setup, smoke, backup and restore commands
-├── compose.yaml             # complete evaluation stack (BU-02)
+├── e2e/                     # Playwright journeys for Chrome, Firefox, Edge and phone
+├── compose.yaml             # complete evaluation stack
 └── .env.example             # names and safe defaults only; never real secrets
 ```
 
-The tree is the target layout. Directories owned by later cards are created by the first card that places an executable artifact in them; empty scaffolding is not committed.
+This is the layout as built for the release.
 
 ### Dependency rules
 
@@ -117,7 +116,7 @@ The tree is the target layout. Directories owned by later cards are created by t
 - `sessions`: hashed session token, expiry and revocation.
 - `organizations`: dealership/workshop identity and pending/approved/rejected review state.
 - `organization_members`: user-to-organisation membership, entity role and active status.
-- `organization_documents` (BU-03 target): organisation, document type, private object key, metadata, uploader and deletion audit fields. Only a platform admin may delete a document.
+- `organization_documents` (VE-03): organisation, document type, private object key, metadata, uploader and deletion audit fields. An entity admin may remove its organisation's documents while the organisation is under review; after approval only a platform admin can.
 - `vehicles`: normalised unique VIN and stored vehicle details. VE-09 computes offline estimates at lookup and caches optional vPIC results in API memory.
 - `service_records`: append-only event, odometer, work codes, flags and optional `corrects_record_id`. Nullable organisation/staff foreign keys use `ON DELETE SET NULL`; immutable name snapshots keep history readable.
 - `watchlists`: consumer-to-vehicle subscription and notification preference.

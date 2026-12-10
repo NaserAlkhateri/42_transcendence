@@ -104,7 +104,7 @@ Each card has one owner, an estimate and a target week. No more than two cards i
 A task is **Done** only when: requirements met, API/UI integrated as needed, tests passing, permissions checked, no browser-console errors, every item on its subject checklist ticked (for module cards), reviewer approved and relevant documentation updated. UI text, formats and demo data follow [`UAE_MARKET.md`](UAE_MARKET.md). Unfinished modules earn zero points in the subject.
 
 ## Team communication and evaluation
-- Short daily stand-up in Trello or team chat; planning/review at least weekly.
+- Short daily stand-up in the team WhatsApp group or on Trello; planning/review at least weekly.
 - Document decisions in the relevant file rather than multiplying documents.
 - Track commits and PRs for all four contributors; each member must explain their implementation during evaluation.
 - Update the README with **actual** individual contributions before submission, not just this proposed assignment.
