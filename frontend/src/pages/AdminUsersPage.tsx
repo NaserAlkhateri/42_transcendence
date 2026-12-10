@@ -6,6 +6,8 @@ import { api, errorMessage, http, serverFieldErrors } from '../lib/api'
 import { MEMBER_ROLES, PLATFORM_ROLES, ROLE_LABELS } from '../lib/roles'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { validateEmail, validateFullName, type FieldErrors } from '../lib/validation'
+import { useT } from '../i18n/context'
+import { LtrText } from '../i18n/LtrText'
 
 type UserStatus = 'active' | 'disabled'
 
@@ -30,7 +32,8 @@ interface Filters {
 const PAGE_SIZE = 20
 
 export function AdminUsersPage() {
-  useDocumentTitle('Users')
+  const t = useT()
+  useDocumentTitle(t('users.title'))
   const { user: me } = useAuth()
   const [draft, setDraft] = useState<Filters>({ q: '', role: '', status: '' })
   const [filters, setFilters] = useState<Filters>(draft)
@@ -72,27 +75,27 @@ export function AdminUsersPage() {
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <h1>Users</h1>
+      <h1>{t('users.title')}</h1>
 
       <form role="search" onSubmit={onSearch} className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
-          <TextField label="Search by name or email" type="search" maxLength={320}
+          <TextField label={t('users.search')} type="search" maxLength={320}
             value={draft.q} onChange={(event) => setDraft({ ...draft, q: event.target.value })} />
         </div>
-        <Select label="Role" placeholder="All roles" options={(Object.keys(ROLE_LABELS) as EffectiveRole[]).map(role=>({value:role,label:ROLE_LABELS[role]}))} value={draft.role} onChange={event=>setDraft({...draft,role:event.target.value as Filters['role']})} />
-        <Select label="Status" placeholder="Any status" options={[{value:'active',label:'Active'},{value:'disabled',label:'Disabled'}]} value={draft.status} onChange={event=>setDraft({...draft,status:event.target.value as Filters['status']})} />
-        <Button type="submit">Search</Button>
+        <Select label={t('users.role')} placeholder={t('users.allRoles')} options={(Object.keys(ROLE_LABELS) as EffectiveRole[]).map(role=>({value:role,label:ROLE_LABELS[role]}))} value={draft.role} onChange={event=>setDraft({...draft,role:event.target.value as Filters['role']})} />
+        <Select label={t('users.status')} placeholder={t('users.anyStatus')} options={[{value:'active',label:t('users.active')},{value:'disabled',label:t('users.disabled')}]} value={draft.status} onChange={event=>setDraft({...draft,status:event.target.value as Filters['status']})} />
+        <Button type="submit">{t('users.searchButton')}</Button>
       </form>
 
       <FormAlert message={loadError} />
 
-      <Table<AdminUser> caption="Users matching the current filters" rows={data?.items ?? []} rowKey={item=>item.id} emptyMessage={data ? 'No users match these filters.' : loadError ? 'Users could not be loaded.' : 'Loading users…'} columns={[
-        {key:'name',header:'Name',render:item=>item.full_name},
-        {key:'email',header:'Email',render:item=>item.email},
-        {key:'role',header:'Role',render:item=>ROLE_LABELS[item.effective_role]},
-        {key:'organizations',header:'Organizations',render:item=>item.memberships.map(m=>m.organization_name).join(', ') || '—'},
-        {key:'status',header:'Status',render:item=><Badge variant={item.status === 'active' ? 'success' : 'danger'}>{item.status}</Badge>},
-        {key:'actions',header:'Actions',render:item=><Button variant="ghost" size="sm" onClick={()=>setSelectedId(item.id)} aria-label={`Manage ${item.full_name}`}>Manage</Button>},
+      <Table<AdminUser> caption={t('users.caption')} rows={data?.items ?? []} rowKey={item=>item.id} emptyMessage={data ? t('users.noMatch') : loadError ? t('users.loadFailed') : t('users.loading')} columns={[
+        {key:'name',header:t('users.name'),render:item=>item.full_name},
+        {key:'email',header:t('users.email'),render:item=><LtrText>{item.email}</LtrText>},
+        {key:'role',header:t('users.role'),render:item=>ROLE_LABELS[item.effective_role]},
+        {key:'organizations',header:t('users.organisations'),render:item=>item.memberships.map(m=>m.organization_name).join(t('list.separator')) || '—'},
+        {key:'status',header:t('users.status'),render:item=><Badge variant={item.status === 'active' ? 'success' : 'danger'}>{item.status === 'active' ? t('users.active') : t('users.disabled')}</Badge>},
+        {key:'actions',header:t('users.actions'),render:item=><Button variant="ghost" size="sm" onClick={()=>setSelectedId(item.id)} aria-label={t('users.manageName', { name: item.full_name })}>{t('users.manage')}</Button>},
       ]} />
       {data && <Pagination total={data.total} pageSize={data.page_size} page={page} onPageChange={setPage} />}
 
@@ -117,6 +120,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
   onClose: () => void
   onChanged: () => Promise<void>
 }) {
+  const t = useT()
   const [form, setForm] = useState({ fullName: user.full_name, email: user.email, role: user.role, status: user.status })
   const [errors, setErrors] = useState<FieldErrors<EditField>>({})
   const [alert, setAlert] = useState<string>()
@@ -153,7 +157,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
   }
 
   async function onDelete() {
-    if (!window.confirm(`Delete ${user.email}? This removes the account, its sessions and memberships. It cannot be undone.`)) {
+    if (!window.confirm(t('users.confirmDelete', { email: user.email }))) {
       return
     }
     try {
@@ -168,27 +172,27 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
   return (
     <section aria-labelledby="manage-user-heading" className="rounded-control border border-ink-200 bg-white p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h2 id="manage-user-heading">Manage {user.full_name}</h2>
-        <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
+        <h2 id="manage-user-heading">{t('users.manageName', { name: user.full_name })}</h2>
+        <Button variant="ghost" size="sm" onClick={onClose}>{t('users.close')}</Button>
       </div>
 
       <form noValidate onSubmit={onSave} className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><FormAlert message={alert} /></div>
-        <TextField label="Full name" maxLength={120} required value={form.fullName}
+        <TextField label={t('users.fullName')} maxLength={120} required value={form.fullName}
           onChange={(event) => setForm({ ...form, fullName: event.target.value })} error={errors.fullName} />
-        <TextField label="Email" type="email" maxLength={320} required value={form.email}
+        <TextField label={t('users.email')} type="email" dir="ltr" maxLength={320} required value={form.email}
           onChange={(event) => setForm({ ...form, email: event.target.value })} error={errors.email} />
-        <Select label="Platform role" options={PLATFORM_ROLES.map(role=>({value:role,label:ROLE_LABELS[role]}))} value={form.role} disabled={isSelf} onChange={event=>setForm({...form,role:event.target.value as PlatformRole})} />
-        <Select label="Account status" options={[{value:'active',label:'Active'},{value:'disabled',label:'Disabled (signs the user out)'}]} value={form.status} disabled={isSelf} onChange={event=>setForm({...form,status:event.target.value as UserStatus})} />
+        <Select label={t('users.platformRole')} options={PLATFORM_ROLES.map(role=>({value:role,label:ROLE_LABELS[role]}))} value={form.role} disabled={isSelf} onChange={event=>setForm({...form,role:event.target.value as PlatformRole})} />
+        <Select label={t('users.accountStatus')} options={[{value:'active',label:t('users.active')},{value:'disabled',label:t('users.disabledSignsOut')}]} value={form.status} disabled={isSelf} onChange={event=>setForm({...form,status:event.target.value as UserStatus})} />
         {isSelf ? (
-          <p className="text-sm text-ink-500 sm:col-span-2">You cannot change your own role or status, or delete yourself.</p>
+          <p className="text-sm text-ink-500 sm:col-span-2">{t('users.selfNote')}</p>
         ) : null}
-        <div className="sm:col-span-2"><Button type="submit" loading={busy}>Save changes</Button></div>
+        <div className="sm:col-span-2"><Button type="submit" loading={busy}>{t('users.save')}</Button></div>
       </form>
 
       {user.memberships.length ? (
         <div className="mt-6">
-          <h3 className="mb-2 font-semibold text-ink-900">Organization roles</h3>
+          <h3 className="mb-2 font-semibold text-ink-900">{t('users.orgRoles')}</h3>
           <ul className="flex flex-col gap-2">
             {user.memberships.map((membership) => (
               <MembershipRow key={membership.id} userId={user.id} membership={membership}
@@ -203,7 +207,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
           <ResetPassword user={user} onError={setAlert} />
           <div>
             <Button variant="danger" onClick={() => void onDelete()}>
-              Delete user
+              {t('users.delete')}
             </Button>
           </div>
         </div>
@@ -214,6 +218,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
 
 /** Platform admins give a locked-out user a temporary password (there is no email reset). */
 function ResetPassword({ user, onError }: { user: AdminUser; onError: (message: string) => void }) {
+  const t = useT()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [temporary, setTemporary] = useState<string>()
@@ -233,22 +238,22 @@ function ResetPassword({ user, onError }: { user: AdminUser; onError: (message: 
   return (
     <div className="flex flex-col gap-3">
       {temporary ? (
-        <Alert variant="success" title={`Temporary password for ${user.email}`} onDismiss={() => setTemporary(undefined)}>
-          <p>Give it to them in person. It is shown only once; they must choose their own password when they sign in.</p>
-          <p className="mt-2 font-mono select-all" data-testid="reset-temporary-password">{temporary}</p>
+        <Alert variant="success" title={t('users.tempFor', { email: user.email })} onDismiss={() => setTemporary(undefined)}>
+          <p>{t('users.tempNote')}</p>
+          <p dir="ltr" className="mt-2 font-mono select-all" data-testid="reset-temporary-password">{temporary}</p>
         </Alert>
       ) : null}
       <div>
-        <Button variant="secondary" onClick={() => setConfirming(true)}>Reset password</Button>
+        <Button variant="secondary" onClick={() => setConfirming(true)}>{t('users.reset')}</Button>
       </div>
-      <Modal open={confirming} title={`Reset the password of ${user.full_name}?`} onClose={() => setConfirming(false)}
+      <Modal open={confirming} title={t('users.resetTitle', { name: user.full_name })} onClose={() => setConfirming(false)}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setConfirming(false)}>Cancel</Button>
-            <Button loading={busy} onClick={() => void reset()}>Reset password</Button>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>{t('ui.cancel')}</Button>
+            <Button loading={busy} onClick={() => void reset()}>{t('users.reset')}</Button>
           </>
         }>
-        <p>They are signed out everywhere and get a temporary password, which you will see once.</p>
+        <p>{t('users.resetBody')}</p>
       </Modal>
     </div>
   )
@@ -260,6 +265,7 @@ function MembershipRow({ userId, membership, onChanged, onError }: {
   onChanged: () => Promise<void>
   onError: (message: string) => void
 }) {
+  const t = useT()
   async function changeRole(role: MemberRole) {
     try {
       await api(`/admin/users/${userId}/memberships/${membership.id}`, { method: 'PATCH', body: { role } })
@@ -273,9 +279,9 @@ function MembershipRow({ userId, membership, onChanged, onError }: {
     <li className="flex flex-wrap items-center gap-3 text-sm">
       <span className="min-w-48 text-ink-900">
         {membership.organization_name}
-        {membership.status === 'inactive' ? <span className="text-ink-500"> (inactive)</span> : null}
+        {membership.status === 'inactive' ? <span className="text-ink-500">{t('users.inactive')}</span> : null}
       </span>
-      <Select label={`Role in ${membership.organization_name}`} hideLabel options={MEMBER_ROLES.map(role=>({value:role,label:ROLE_LABELS[role]}))} value={membership.role} onChange={event=>void changeRole(event.target.value as MemberRole)} />
+      <Select label={t('users.roleIn', { org: membership.organization_name })} hideLabel options={MEMBER_ROLES.map(role=>({value:role,label:ROLE_LABELS[role]}))} value={membership.role} onChange={event=>void changeRole(event.target.value as MemberRole)} />
     </li>
   )
 }

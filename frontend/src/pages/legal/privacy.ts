@@ -2,9 +2,9 @@
 // stored, shown or shared (licence uploads VE-03, VIN decoding VE-09, notifications VE-05, language
 // preference HA-03), update this text and LEGAL_UPDATED in the same pull request.
 
-import type { BilingualDocument } from './types'
+import { LEGAL_UPDATED, type BilingualDocument } from './types'
 
-const PRIVACY_UPDATED = { en: '24 Nov 2026', ar: '24 نوفمبر 2026' }
+const PRIVACY_UPDATED = LEGAL_UPDATED
 
 export const PRIVACY_POLICY: BilingualDocument = {
   en: {
@@ -72,6 +72,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
         items: [
           '“sijil_session”: keeps you signed in. It holds a random token, can’t be read by page scripts (HttpOnly), is only sent over HTTPS and expires after 7 days or when you log out.',
           '“sijil_csrf”: a random value that protects forms from cross-site request forgery.',
+          '“sijil.lang” (browser storage, not a cookie): remembers whether you chose English or Arabic, so the next visit opens in that language. It holds only “en” or “ar”, stays in your browser and is never sent to the server. Clearing your browser data removes it.',
         ],
       },
       {
@@ -206,6 +207,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
         items: [
           '«sijil_session»: يبقيك مسجّل الدخول. يحتوي على رمز عشوائي، ولا يمكن لبرامج الصفحة قراءته (HttpOnly)، ولا يُرسل إلا عبر HTTPS، وتنتهي صلاحيته بعد 7 أيام أو عند تسجيل الخروج.',
           '«sijil_csrf»: قيمة عشوائية تحمي النماذج من هجمات تزوير الطلبات عبر المواقع.',
+          '«sijil.lang» (تخزين المتصفح، وليس ملف تعريف ارتباط): يتذكر اختيارك بين العربية والإنجليزية لتُفتح زيارتك التالية باللغة نفسها. لا يحتوي إلا على «en» أو «ar»، ويبقى في متصفحك ولا يُرسل أبدًا إلى الخادم. ويُحذف عند مسح بيانات المتصفح.',
         ],
       },
       {

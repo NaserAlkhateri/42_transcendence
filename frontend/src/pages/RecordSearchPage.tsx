@@ -43,7 +43,9 @@ import {
 import { CATEGORY_LABELS, describeVehicle, formatOdometer, formatTableDate, type RecordCategory } from '../lib/timeline'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import type { FieldErrors } from '../lib/validation'
-import { useWorkCodes } from '../lib/workCodes'
+import { useWorkCodes, workCodeLabel } from '../lib/workCodes'
+import { formatNumber, ltr } from '../i18n/core'
+import { useLanguage, useT } from '../i18n/context'
 import { AwaitingApproval, OrganizationPicker } from './workshop/NewRecordPage'
 
 // Which of the user's organisations to search, when they belong to more than one.
@@ -55,7 +57,8 @@ const EXPORT_TIMEOUT_MS = 60_000
  *  with CSV/JSON export of the whole search or of selected rows (AG-07). */
 export function RecordSearchPage({ scope }: { scope: SearchScope }) {
   const admin = scope === 'admin'
-  const title = admin ? 'Records' : 'Search records'
+  const t = useT()
+  const title = admin ? t('search.titleAdmin') : t('search.title')
   useDocumentTitle(title)
   const { user } = useAuth()
   const organizations = user && !admin ? submittingOrganizations(user) : []
@@ -65,9 +68,7 @@ export function RecordSearchPage({ scope }: { scope: SearchScope }) {
       <header className="flex flex-col gap-1">
         <h1>{title}</h1>
         <p className="text-ink-600">
-          {admin
-            ? 'Search, sort and page through the service records of every organisation.'
-            : 'Search, sort and page through the service records your organisation has added.'}
+          {admin ? t('search.introAdmin') : t('search.intro')}
         </p>
       </header>
       {admin ? (
@@ -85,6 +86,7 @@ type LoadResult = { key: string; data: RecordSearchResults } | { key: string; er
 
 function RecordSearch({ scope, organizations }: { scope: SearchScope; organizations: Membership[] }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const t = useT()
   const search = searchFromParams(searchParams, scope)
   const requested = searchParams.get(ORGANIZATION_PARAM)
   const organizationId =
@@ -172,22 +174,22 @@ function RecordSearch({ scope, organizations }: { scope: SearchScope; organizati
   const shown = current ?? result // keep the previous rows on screen while the next page loads
   let results: ReactNode
   if (blocked) {
-    results = <p className="text-sm text-ink-600">Correct the highlighted filters, then search again.</p>
+    results = <p className="text-sm text-ink-600">{t('search.blocked')}</p>
   } else if (!shown || (loading && ('error' in shown || shown.data.total === 0))) {
-    results = <div className="flex justify-center text-ink-600"><Spinner label="Loading records" /></div>
+    results = <div className="flex justify-center text-ink-600"><Spinner label={t('search.loading')} /></div>
   } else if ('error' in shown) {
-    results = <Alert variant="danger" title="The search could not be completed">{shown.error}</Alert>
+    results = <Alert variant="danger" title={t('search.failed')}>{shown.error}</Alert>
   } else if (shown.data.total === 0) {
     results = hasActiveFilters(search.filters, scope) ? (
       <EmptyState
-        title="No records match these filters"
-        description="Try fewer filters or a wider range."
-        action={<Button variant="secondary" onClick={clear}>Clear filters</Button>}
+        title={t('search.noMatch')}
+        description={t('search.noMatchBody')}
+        action={<Button variant="secondary" onClick={clear}>{t('search.clearFilters')}</Button>}
       />
     ) : (
       <EmptyState
-        title="No service records yet"
-        description={scope === 'admin' ? 'No organisation has added a service record yet.' : 'Records your organisation adds will appear here.'}
+        title={t('search.none')}
+        description={scope === 'admin' ? t('search.noneAdmin') : t('search.noneOrg')}
       />
     )
   } else {
@@ -237,8 +239,6 @@ function RecordSearch({ scope, organizations }: { scope: SearchScope; organizati
   )
 }
 
-const ANY_YES_NO = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
-
 function SearchForm({ scope, applied, appliedErrors, onSearch, onClear }: {
   scope: SearchScope
   applied: SearchFilters
@@ -247,6 +247,9 @@ function SearchForm({ scope, applied, appliedErrors, onSearch, onClear }: {
   onClear: () => void
 }) {
   const { codes, error: codesError } = useWorkCodes()
+  const t = useT()
+  const { language } = useLanguage()
+  const ANY_YES_NO = [{ value: 'true', label: t('search.yes') }, { value: 'false', label: t('search.no') }]
   const [draft, setDraft] = useState(applied)
   // undefined until the user submits: until then show the errors of the search in the address.
   const [errors, setErrors] = useState<FieldErrors<SearchField>>()
@@ -295,67 +298,67 @@ function SearchForm({ scope, applied, appliedErrors, onSearch, onClear }: {
 
   return (
     <Card>
-      <form role="search" aria-label="Search records" noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+      <form role="search" aria-label={t('search.form')} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <TextField label="VIN (chassis number)" hint="Part of the VIN is enough." dir="ltr" autoComplete="off"
+          <TextField label={t('search.vin')} hint={t('search.vinHint')} dir="ltr" autoComplete="off"
             spellCheck={false} maxLength={40} error={shownErrors.vin} {...text('vin')} />
-          <TextField label="Make" maxLength={64} autoComplete="off" {...text('make')} />
-          <TextField label="Model" maxLength={64} autoComplete="off" {...text('model')} />
-          <Select label="Category" placeholder="All categories" value={draft.category}
+          <TextField label={t('search.make')} maxLength={64} autoComplete="off" {...text('make')} />
+          <TextField label={t('search.model')} maxLength={64} autoComplete="off" {...text('model')} />
+          <Select label={t('search.category')} placeholder={t('search.allCategories')} value={draft.category}
             options={(Object.keys(CATEGORY_LABELS) as RecordCategory[]).map((value) => ({ value, label: CATEGORY_LABELS[value] }))}
             onChange={(event) => update({ category: event.target.value as SearchFilters['category'] })} />
 
-          <TextField label="Service date from" type="date" max={draft.dateTo || undefined} {...text('dateFrom')} />
-          <TextField label="Service date to" type="date" min={draft.dateFrom || undefined} error={shownErrors.dateTo}
+          <TextField label={t('search.dateFrom')} type="date" max={draft.dateTo || undefined} {...text('dateFrom')} />
+          <TextField label={t('search.dateTo')} type="date" min={draft.dateFrom || undefined} error={shownErrors.dateTo}
             {...text('dateTo')} />
-          <TextField label="Minimum odometer (km)" inputMode="numeric" autoComplete="off" maxLength={9}
+          <TextField label={t('search.kmMin')} inputMode="numeric" dir="ltr" autoComplete="off" maxLength={9}
             error={shownErrors.odometerMin} {...text('odometerMin')} />
-          <TextField label="Maximum odometer (km)" inputMode="numeric" autoComplete="off" maxLength={9}
+          <TextField label={t('search.kmMax')} inputMode="numeric" dir="ltr" autoComplete="off" maxLength={9}
             error={shownErrors.odometerMax} {...text('odometerMax')} />
 
-          <TextField label="Model year from" inputMode="numeric" autoComplete="off" maxLength={4}
+          <TextField label={t('search.yearFrom')} inputMode="numeric" dir="ltr" autoComplete="off" maxLength={4}
             error={shownErrors.yearFrom} {...text('yearFrom')} />
-          <TextField label="Model year to" inputMode="numeric" autoComplete="off" maxLength={4}
+          <TextField label={t('search.yearTo')} inputMode="numeric" dir="ltr" autoComplete="off" maxLength={4}
             error={shownErrors.yearTo} {...text('yearTo')} />
-          <TextField label="Staff name" maxLength={120} autoComplete="off" {...text('staff')} />
+          <TextField label={t('search.staff')} maxLength={120} autoComplete="off" {...text('staff')} />
           {scope === 'admin' ? (
-            <TextField label="Organisation name" maxLength={200} autoComplete="off" {...text('organization')} />
+            <TextField label={t('search.organisation')} maxLength={200} autoComplete="off" {...text('organization')} />
           ) : null}
 
-          <Select label="Mileage flag" placeholder="Any" value={draft.flagged}
-            options={[{ value: 'true', label: 'Flagged' }, { value: 'false', label: 'Not flagged' }]}
+          <Select label={t('search.flag')} placeholder={t('search.any')} value={draft.flagged}
+            options={[{ value: 'true', label: t('search.flagged') }, { value: 'false', label: t('search.notFlagged') }]}
             onChange={(event) => update({ flagged: event.target.value as SearchFilters['flagged'] })} />
-          <Select label="Record type" value={draft.recordType}
+          <Select label={t('search.recordType')} value={draft.recordType}
             options={[
-              { value: 'all', label: 'All records' },
-              { value: 'original', label: 'Originals only' },
-              { value: 'correction', label: 'Corrections only' },
+              { value: 'all', label: t('search.allRecords') },
+              { value: 'original', label: t('search.originals') },
+              { value: 'correction', label: t('search.corrections') },
             ]}
             onChange={(event) => update({ recordType: event.target.value as SearchFilters['recordType'] })} />
-          <Select label="Corrected by a later record" placeholder="Any" value={draft.corrected} options={ANY_YES_NO}
+          <Select label={t('search.correctedLater')} placeholder={t('search.any')} value={draft.corrected} options={ANY_YES_NO}
             onChange={(event) => update({ corrected: event.target.value as SearchFilters['corrected'] })} />
         </div>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-sm font-medium text-ink-800">Work done</legend>
-          <p className="text-sm text-ink-500">Shows records with any of the selected items.</p>
+          <legend className="mb-1 text-sm font-medium text-ink-800">{t('search.workDone')}</legend>
+          <p className="text-sm text-ink-500">{t('search.workHint')}</p>
           {codes ? (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {codes.map((code) => (
-                <Checkbox key={code.code} label={code.label} checked={draft.workCodes.includes(code.code)}
+                <Checkbox key={code.code} label={workCodeLabel(code, language) ?? code.code} checked={draft.workCodes.includes(code.code)}
                   onChange={(event) => toggleCode(code.code, event.target.checked)} />
               ))}
             </div>
           ) : codesError ? (
             <Alert variant="danger">{codesError}</Alert>
           ) : (
-            <Spinner label="Loading work codes" />
+            <Spinner label={t('search.loadingCodes')} />
           )}
         </fieldset>
 
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" icon="search">Search</Button>
-          <Button variant="secondary" onClick={onClearClick}>Clear</Button>
+          <Button type="submit" icon="search">{t('search.search')}</Button>
+          <Button variant="secondary" onClick={onClearClick}>{t('search.clear')}</Button>
         </div>
       </form>
     </Card>
@@ -376,6 +379,7 @@ function ResultsTable({ scope, search, data, loading, selected, onSelect, action
   onPageSize: (pageSize: number) => void
 }) {
   const { label } = useWorkCodes()
+  const t = useT()
   const pageIds = data.items.map((r) => r.id)
   const selectedOnPage = pageIds.filter((id) => selected.includes(id)).length
   const toggle = (id: string, checked: boolean) =>
@@ -401,55 +405,55 @@ function ResultsTable({ scope, search, data, loading, selected, onSelect, action
     {
       key: 'select',
       header: (
-        <SelectBox label="Select all records on this page" disabled={loading}
+        <SelectBox label={t('search.selectAll')} disabled={loading}
           checked={pageIds.length > 0 && selectedOnPage === pageIds.length}
           indeterminate={selectedOnPage > 0 && selectedOnPage < pageIds.length}
           onChange={(checked) => onSelect(checked ? pageIds : [])} />
       ),
       render: (r) => (
-        <SelectBox label={`Select the record for ${r.vin}, ${formatTableDate(r.service_date)}, ${formatOdometer(r.odometer_km)}`}
+        <SelectBox label={t('search.selectOne', { vin: ltr(r.vin), date: formatTableDate(r.service_date), km: ltr(formatOdometer(r.odometer_km)) })}
           disabled={loading} checked={selected.includes(r.id)} onChange={(checked) => toggle(r.id, checked)} />
       ),
     },
     {
-      key: 'service_date', ...sortable('service_date', 'Service date'),
+      key: 'service_date', ...sortable('service_date', t('search.serviceDate')),
       render: (r) => <time dateTime={r.service_date} className="whitespace-nowrap">{formatTableDate(r.service_date)}</time>,
     },
     {
-      key: 'vin', ...sortable('vin', 'VIN'),
+      key: 'vin', ...sortable('vin', t('search.vinShort')),
       render: (r) => (
         <Link to={`/vehicles/${r.vin}`} dir="ltr" className="font-mono font-medium text-brand-700 underline">{r.vin}</Link>
       ),
     },
-    { key: 'vehicle', ...sortable('make', 'Vehicle'), render: (r) => describeVehicle(r) ?? '—' },
-    { key: 'category', header: 'Category', render: (r) => CATEGORY_LABELS[r.category] },
-    { key: 'work', header: 'Work done', render: (r) => r.work_codes.map(label).join(', ') },
+    { key: 'vehicle', ...sortable('make', t('search.vehicle')), render: (r) => describeVehicle(r) ?? '—' },
+    { key: 'category', header: t('search.category'), render: (r) => CATEGORY_LABELS[r.category] },
+    { key: 'work', header: t('search.workDone'), render: (r) => r.work_codes.map(label).join(t('list.separator')) },
     {
-      key: 'odometer', ...sortable('odometer_km', 'Odometer'),
-      render: (r) => <span dir="ltr" className="whitespace-nowrap">{formatOdometer(r.odometer_km)}</span>,
+      key: 'odometer', ...sortable('odometer_km', t('search.odometer')),
+      render: (r) => <bdi dir="ltr" className="whitespace-nowrap">{formatOdometer(r.odometer_km)}</bdi>,
     },
     scope === 'admin'
       ? {
-          key: 'organization', ...sortable('organization_name', 'Organisation'),
+          key: 'organization', ...sortable('organization_name', t('search.orgCol')),
           render: (r) => (
             <>
               {r.organization_name}
-              {r.organization_id ? null : <span className="text-ink-500"> (deleted)</span>}
+              {r.organization_id ? null : <span className="text-ink-500">{t('search.deleted')}</span>}
             </>
           ),
         }
-      : { key: 'staff', header: 'Staff', render: (r) => r.staff_name },
+      : { key: 'staff', header: t('search.staffCol'), render: (r) => r.staff_name },
     {
-      key: 'created_at', ...sortable('created_at', 'Recorded'),
+      key: 'created_at', ...sortable('created_at', t('search.recorded')),
       render: (r) => <time dateTime={r.created_at} className="whitespace-nowrap">{formatTableDate(r.created_at)}</time>,
     },
     {
-      key: 'status', header: 'Status',
+      key: 'status', header: t('search.status'),
       render: (r) => (
         <div className="flex flex-wrap gap-1.5">
-          {r.is_mileage_flagged ? <Badge variant="warning" className="whitespace-nowrap">Mileage flagged</Badge> : null}
-          {r.corrects_record_id ? <Badge variant="info">Correction</Badge> : null}
-          {r.corrected_by_id ? <Badge>Corrected</Badge> : null}
+          {r.is_mileage_flagged ? <Badge variant="warning" className="whitespace-nowrap">{t('search.mileageFlagged')}</Badge> : null}
+          {r.corrects_record_id ? <Badge variant="info">{t('search.correction')}</Badge> : null}
+          {r.corrected_by_id ? <Badge>{t('search.corrected')}</Badge> : null}
         </div>
       ),
     },
@@ -460,15 +464,15 @@ function ResultsTable({ scope, search, data, loading, selected, onSelect, action
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="flex items-center gap-2 text-sm text-ink-700">
           {describeRange(data.page, data.page_size, data.total, data.items.length)}
-          {loading ? <Spinner size="sm" label="Loading records" /> : null}
+          {loading ? <Spinner size="sm" label={t('search.loading')} /> : null}
         </p>
-        <Select label="Records per page" className="w-40" value={String(search.pageSize)}
-          options={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
+        <Select label={t('search.perPage')} className="w-40" value={String(search.pageSize)}
+          options={PAGE_SIZES.map((size) => ({ value: String(size), label: formatNumber(size) }))}
           onChange={(event) => onPageSize(Number(event.target.value))} />
       </div>
       {actions}
       <div aria-busy={loading || undefined} className={loading ? 'opacity-60' : undefined}>
-        <Table<RecordSearchItem> caption="Service records matching the filters" rows={data.items} rowKey={(r) => r.id}
+        <Table<RecordSearchItem> caption={t('search.caption')} rows={data.items} rowKey={(r) => r.id}
           columns={columns} />
       </div>
       <Pagination total={data.total} pageSize={data.page_size} page={data.page} onPageChange={onPage} />
@@ -509,6 +513,7 @@ function ExportBar({ selected, exporting, disabled, error, onDismissError, onExp
   onClearSelection: () => void
 }) {
   const selectedLabel = useId()
+  const t = useT()
   const exportCsv = useRef<HTMLButtonElement>(null)
   function clearSelection() {
     onClearSelection()
@@ -517,27 +522,27 @@ function ExportBar({ selected, exporting, disabled, error, onDismissError, onExp
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div role="group" aria-label="Export these results" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('search.exportGroup')} className="flex flex-wrap gap-2">
           <Button ref={exportCsv} variant="secondary" size="sm" icon="document" loading={exporting === 'all:csv'}
-            disabled={disabled} onClick={() => onExport('csv')}>Export CSV</Button>
+            disabled={disabled} onClick={() => onExport('csv')}>{t('search.exportCsv')}</Button>
           <Button variant="secondary" size="sm" icon="document" loading={exporting === 'all:json'} disabled={disabled}
-            onClick={() => onExport('json')}>Export JSON</Button>
+            onClick={() => onExport('json')}>{t('search.exportJson')}</Button>
         </div>
-        <p className="text-sm text-ink-500">Every page of these results, up to 5,000 records.</p>
+        <p className="text-sm text-ink-500">{t('search.exportNote')}</p>
       </div>
       {selected > 0 ? (
         <div role="group" aria-labelledby={selectedLabel}
           className="flex flex-wrap items-center gap-2 rounded-control border border-brand-200 bg-brand-50 px-3 py-2">
-          <span id={selectedLabel} className="me-1 text-sm font-medium text-brand-800">Export selected ({selected})</span>
+          <span id={selectedLabel} className="me-1 text-sm font-medium text-brand-800">{t('search.exportSelected', { count: selected })}</span>
           <Button variant="secondary" size="sm" loading={exporting === 'selected:csv'} disabled={disabled}
             onClick={() => onExportSelected('csv')}>CSV</Button>
           <Button variant="secondary" size="sm" loading={exporting === 'selected:json'} disabled={disabled}
             onClick={() => onExportSelected('json')}>JSON</Button>
-          <Button variant="ghost" size="sm" disabled={disabled} onClick={clearSelection}>Clear selection</Button>
+          <Button variant="ghost" size="sm" disabled={disabled} onClick={clearSelection}>{t('search.clearSelection')}</Button>
         </div>
       ) : null}
       {error ? (
-        <Alert variant="danger" title="The export could not be completed" onDismiss={onDismissError}>{error}</Alert>
+        <Alert variant="danger" title={t('search.exportFailed')} onDismiss={onDismissError}>{error}</Alert>
       ) : null}
     </div>
   )

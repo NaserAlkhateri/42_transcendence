@@ -27,20 +27,24 @@ import { CATEGORY_LABELS, formatOdometer, formatTableDate } from '../../lib/time
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { useWorkCodes, type WorkCode } from '../../lib/workCodes'
 import { AwaitingApproval, OrganizationPicker } from './NewRecordPage'
+import { formatNumber, t } from '../../i18n/core'
+import { useLanguage, useT } from '../../i18n/context'
+import { rich } from '../../i18n/rich'
+import { workCodeLabel } from '../../lib/workCodes'
 
 /** /workshop/records/import: entity staff and admins add many records at once from a CSV or JSON file (AG-07). */
 export function ImportRecordsPage() {
-  useDocumentTitle('Import records')
+  const t = useT()
+  useDocumentTitle(t('importPage.title'))
   const { user } = useAuth()
   const organizations = user ? submittingOrganizations(user) : []
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1>Import records</h1>
+        <h1>{t('importPage.title')}</h1>
         <p className="text-ink-600">
-          Add many service records at once from a CSV or JSON file. Check the file first: nothing is saved until you
-          import it, and imported records are permanent.
+          {t('importPage.intro')}
         </p>
       </header>
       {organizations.length > 0 ? <Importer organizations={organizations} /> : <AwaitingApproval />}
@@ -48,21 +52,22 @@ export function ImportRecordsPage() {
   )
 }
 
-const count = new Intl.NumberFormat('en-GB')
+const count = { format: (n: number) => formatNumber(n) }
 
-/** "1 record", "12 records". */
+/** "1 record", "12 records" (Arabic has six plural forms). */
 function records(n: number): string {
-  return `${count.format(n)} ${n === 1 ? 'record' : 'records'}`
+  return t('importPage.records', { count: n })
 }
 
 function rows(n: number): string {
-  return `${count.format(n)} ${n === 1 ? 'row' : 'rows'}`
+  return t('importPage.rows', { count: n })
 }
 
 type Failure = { title: string; message: string }
 
 function Importer({ organizations }: { organizations: Membership[] }) {
   const { codes, error: codesError, label } = useWorkCodes()
+  useLanguage() // texts below come from t(); re-render on a switch
   const [organizationId, setOrganizationId] = useState(organizations.length === 1 ? organizations[0].organization_id : '')
   const [organizationError, setOrganizationError] = useState<string>()
   const [file, setFile] = useState<File>()
@@ -130,7 +135,7 @@ function Importer({ organizations }: { organizations: Membership[] }) {
     clearOutcome()
     const check = checkImportFile(file)
     setFileError(check.ok ? undefined : check.error)
-    setOrganizationError(organizationId ? undefined : 'Choose an organisation.')
+    setOrganizationError(organizationId ? undefined : t('record.chooseOrg'))
     if (!check.ok || !file || !organizationId) return
     const seq = checkSeq.current
     setChecking(true)
@@ -138,7 +143,7 @@ function Importer({ organizations }: { organizations: Membership[] }) {
       const result = await checkImport(organizationId, file, check.format)
       if (seq === checkSeq.current) setChecked({ report: result, organizationId })
     } catch (error) {
-      if (seq === checkSeq.current) setFailure(describeImportError(error, 'The file could not be checked'))
+      if (seq === checkSeq.current) setFailure(describeImportError(error, t('importPage.checkFailed')))
     } finally {
       setChecking(false)
     }
@@ -159,7 +164,7 @@ function Importer({ organizations }: { organizations: Membership[] }) {
         setRejection(errorMessage(error))
       } else {
         setChecked(undefined)
-        setFailure(describeImportError(error, 'Nothing was imported'))
+        setFailure(describeImportError(error, t('importPage.nothingImported')))
       }
     } finally {
       setImporting(false)
@@ -182,15 +187,15 @@ function Importer({ organizations }: { organizations: Membership[] }) {
     <>
       <Instructions codes={codes} codesError={codesError} onTemplate={downloadTemplate} />
 
-      <Card title="Check a file">
+      <Card title={t('importPage.checkTitle')}>
         <form noValidate onSubmit={onCheck} className="flex flex-col gap-5">
           <OrganizationPicker organizations={organizations} value={organizationId} onChange={chooseOrganization}
             error={organizationError} disabled={checking || importing} />
           <FileInput key={inputKey} inputRef={fileInputRef} error={fileError} disabled={checking || importing}
             onChange={chooseFile} />
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" loading={checking} disabled={importing} className="self-start">Check file</Button>
-            {checking ? <p className="text-sm text-ink-600">Checking every row. This can take a few seconds.</p> : null}
+            <Button type="submit" loading={checking} disabled={importing} className="self-start">{t('importPage.check')}</Button>
+            {checking ? <p className="text-sm text-ink-600">{t('importPage.checking')}</p> : null}
           </div>
         </form>
       </Card>
@@ -199,12 +204,12 @@ function Importer({ organizations }: { organizations: Membership[] }) {
 
       <div ref={outcomeRef} tabIndex={-1} className="flex flex-col gap-6 outline-none">
         {imported ? (
-          <Alert variant="success" title={`Imported ${records(imported.result.imported)} (${count.format(imported.result.flagged)} flagged)`}
+          <Alert variant="success" title={t('importPage.imported', { records: records(imported.result.imported), flagged: imported.result.flagged })}
             onDismiss={() => setImported(undefined)}>
             {imported.result.flagged > 0
-              ? 'Flagged records carry a mileage warning on the vehicle history, because their reading does not fit the earlier readings. '
+              ? t('importPage.flaggedNote')
               : null}
-            <Link to={searchLink(imported.organizationId)} className="font-medium underline">View the newest records</Link>
+            <Link to={searchLink(imported.organizationId)} className="font-medium underline">{t('importPage.viewNewest')}</Link>
           </Alert>
         ) : null}
         {report ? (
@@ -215,22 +220,22 @@ function Importer({ organizations }: { organizations: Membership[] }) {
       </div>
 
       {report ? (
-        <Modal open={confirming} title={`Import ${records(report.valid_rows)}?`} onClose={() => !importing && setConfirming(false)}
+        <Modal open={confirming} title={t('importPage.confirmTitle', { records: records(report.valid_rows) })} onClose={() => !importing && setConfirming(false)}
           footer={
             <>
-              <Button variant="secondary" disabled={importing} onClick={() => setConfirming(false)}>Cancel</Button>
-              <Button loading={importing} onClick={() => void onImport()}>Import {records(report.valid_rows)}</Button>
+              <Button variant="secondary" disabled={importing} onClick={() => setConfirming(false)}>{t('ui.cancel')}</Button>
+              <Button loading={importing} onClick={() => void onImport()}>{t('importPage.importN', { records: records(report.valid_rows) })}</Button>
             </>
           }>
           <div className="flex flex-col gap-3 text-sm text-ink-700">
             <p>
-              {records(report.valid_rows)} will be added to the vehicle histories
-              {checkedName ? <> for <span className="font-semibold text-ink-900">{checkedName}</span></> : null}.
+              {t('importPage.willAdd', { records: records(report.valid_rows) })}
+              {checkedName ? rich(t('importPage.forOrg'), { org: <span className="font-semibold text-ink-900">{checkedName}</span> }) : null}.
             </p>
             {report.flagged_rows > 0 ? (
-              <p>{records(report.flagged_rows)} will be saved with a mileage warning.</p>
+              <p>{t('importPage.willFlag', { records: records(report.flagged_rows) })}</p>
             ) : null}
-            <p>Records are permanent. A mistake can only be fixed with a correction, and both stay on the history.</p>
+            <p>{t('importPage.permanent')}</p>
           </div>
         </Modal>
       ) : null}
@@ -247,52 +252,42 @@ function Instructions({ codes, codesError, onTemplate }: {
   codesError?: string
   onTemplate: () => void
 }) {
+  const t = useT()
+  const { language } = useLanguage()
   const columns = (names: readonly string[]) =>
-    names.map((name, index) => <span key={name}>{index > 0 ? ', ' : null}<Code>{name}</Code></span>)
+    names.map((name, index) => <span key={name}>{index > 0 ? t('list.separator') : null}<Code>{name}</Code></span>)
   return (
-    <Card title="Prepare the file">
+    <Card title={t('importPage.prepare')}>
       <div className="flex flex-col gap-4 text-sm text-ink-700">
         <ul className="flex list-disc flex-col gap-2 ps-5">
+          <li>{rich(t('importPage.ruleColumns'), { required: columns(REQUIRED_COLUMNS), optional: columns(OPTIONAL_COLUMNS) })}</li>
+          <li>{rich(t('importPage.ruleDate'), { col: <Code>service_date</Code> })}</li>
+          <li>{rich(t('importPage.ruleKm'), { col: <Code>odometer_km</Code> })}</li>
+          <li>{rich(t('importPage.ruleCategory'), { col: <Code>category</Code> })}</li>
+          <li>{rich(t('importPage.ruleCodes'), { col: <Code>work_codes</Code>, example: <Code>OIL_CHANGE;AC_SERVICE</Code> })}</li>
+          <li>{rich(t('importPage.ruleJson'), { col: <Code>work_codes</Code> })}</li>
+          <li>{t('importPage.ruleSize', { rows: count.format(MAX_IMPORT_ROWS) })}</li>
           <li>
-            The first row names the columns. Required: {columns(REQUIRED_COLUMNS)}. Optional: {columns(OPTIONAL_COLUMNS)}.
-            Other columns are ignored, so a CSV exported from Search records also works.
-          </li>
-          <li>
-            <Code>service_date</Code>: YYYY-MM-DD or DD/MM/YYYY, day first (11/04/2026 is 11 April 2026).
-          </li>
-          <li><Code>odometer_km</Code>: whole kilometres, for example 88300 or 88,300.</li>
-          <li><Code>category</Code>: maintenance or repair.</li>
-          <li>
-            <Code>work_codes</Code>: one or more codes from the list below, separated by &ldquo;;&rdquo;, for
-            example <Code>OIL_CHANGE;AC_SERVICE</Code>.
-          </li>
-          <li>A JSON file is a list of objects with the same names. <Code>work_codes</Code> can be a list.</li>
-          <li>
-            At most 512 KB and {count.format(MAX_IMPORT_ROWS)} records per file. Save a CSV as UTF-8 (in Excel:
-            &ldquo;CSV UTF-8&rdquo;).
-          </li>
-          <li>
-            <strong className="font-semibold text-ink-900">All or nothing:</strong> if any row has an error, nothing
-            is imported.
+            <strong className="font-semibold text-ink-900">{t('importPage.allOrNothing')}</strong>{t('importPage.allOrNothingBody')}
           </li>
         </ul>
         <div>
-          <Button variant="secondary" icon="document" disabled={!codes} onClick={onTemplate}>Download CSV template</Button>
+          <Button variant="secondary" icon="document" disabled={!codes} onClick={onTemplate}>{t('importPage.template')}</Button>
         </div>
-        {codesError ? <Alert variant="danger" title="The work codes could not be loaded">{codesError}</Alert> : null}
+        {codesError ? <Alert variant="danger" title={t('importPage.codesFailed')}>{codesError}</Alert> : null}
         <details className="rounded-control border border-ink-200">
           <summary className="cursor-pointer px-3 py-2 font-medium text-ink-800">
-            Work codes{codes ? ` (${codes.length})` : ''}
+            {codes ? t('importPage.codesCount', { count: codes.length }) : t('importPage.codes')}
           </summary>
           <div className="px-3 pb-3">
             {codes ? (
-              <Table<WorkCode> caption="Work codes for the work_codes column" rows={codes} rowKey={(code) => code.code}
+              <Table<WorkCode> caption={t('importPage.codesCaption')} rows={codes} rowKey={(code) => code.code}
                 columns={[
-                  { key: 'code', header: 'Code', render: (code) => <Code>{code.code}</Code> },
-                  { key: 'label', header: 'Work done', render: (code) => code.label },
+                  { key: 'code', header: t('importPage.code'), render: (code) => <Code>{code.code}</Code> },
+                  { key: 'label', header: t('importPage.workDone'), render: (code) => workCodeLabel(code, language) },
                 ]} />
             ) : codesError ? null : (
-              <Spinner label="Loading work codes" />
+              <Spinner label={t('importPage.loadingCodes')} />
             )}
           </div>
         </details>
@@ -307,8 +302,9 @@ function FileInput({ inputRef, error, disabled, onChange }: {
   disabled: boolean
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
 }) {
+  const t = useT()
   return (
-    <Field label="File (CSV or JSON)" required error={error} hint="A .csv or .json file, up to 512 KB and 500 records.">
+    <Field label={t('importPage.file')} required error={error} hint={t('importPage.fileHint')}>
       {(a11y) => (
         <input {...a11y} ref={inputRef} type="file" accept=".csv,.json,text/csv,application/json" disabled={disabled} onChange={onChange}
           className={cx(
@@ -330,6 +326,7 @@ function ReportView({ report, rejection, label, onImport, onReset, busy }: {
   onReset: () => void
   busy: boolean
 }) {
+  const t = useT()
   const [onlyErrors, setOnlyErrors] = useState(false)
   const hintId = useId()
   const hasErrors = report.invalid_rows > 0
@@ -337,36 +334,36 @@ function ReportView({ report, rejection, label, onImport, onReset, busy }: {
   const shown = onlyErrors && hasErrors ? report.rows.filter((row) => row.status === 'error') : report.rows
 
   const columns: TableColumn<ImportRowReport>[] = [
-    { key: 'row', header: 'Row', render: (r) => <span dir="ltr">{r.row}</span> },
+    { key: 'row', header: t('importPage.row'), render: (r) => <bdi dir="ltr">{r.row}</bdi> },
     {
-      key: 'status', header: 'Status',
+      key: 'status', header: t('importPage.status'),
       render: (r) => (
         <div className="flex flex-wrap gap-1.5">
-          {r.status === 'ok' ? <Badge variant="success">OK</Badge> : <Badge variant="danger">Error</Badge>}
-          {r.will_be_flagged ? <Badge variant="warning" className="whitespace-nowrap">Mileage will be flagged</Badge> : null}
+          {r.status === 'ok' ? <Badge variant="success">{t('importPage.ok')}</Badge> : <Badge variant="danger">{t('importPage.error')}</Badge>}
+          {r.will_be_flagged ? <Badge variant="warning" className="whitespace-nowrap">{t('importPage.willBeFlagged')}</Badge> : null}
         </div>
       ),
     },
-    { key: 'vin', header: 'VIN', render: (r) => (r.vin ? <span dir="ltr" className="font-mono">{r.vin}</span> : '—') },
+    { key: 'vin', header: t('importPage.vin'), render: (r) => (r.vin ? <bdi dir="ltr" className="font-mono">{r.vin}</bdi> : '—') },
     {
-      key: 'service_date', header: 'Service date',
+      key: 'service_date', header: t('importPage.serviceDate'),
       render: (r) => (r.service_date
         ? <time dateTime={r.service_date} className="whitespace-nowrap">{formatTableDate(r.service_date)}</time>
         : '—'),
     },
     {
-      key: 'odometer', header: 'Odometer',
-      render: (r) => (r.odometer_km === null ? '—' : <span dir="ltr" className="whitespace-nowrap">{formatOdometer(r.odometer_km)}</span>),
+      key: 'odometer', header: t('importPage.odometer'),
+      render: (r) => (r.odometer_km === null ? '—' : <bdi dir="ltr" className="whitespace-nowrap">{formatOdometer(r.odometer_km)}</bdi>),
     },
-    { key: 'category', header: 'Category', render: (r) => (r.category ? CATEGORY_LABELS[r.category] : '—') },
-    { key: 'work', header: 'Work done', render: (r) => (r.work_codes.length ? r.work_codes.map(label).join(', ') : '—') },
+    { key: 'category', header: t('importPage.category'), render: (r) => (r.category ? CATEGORY_LABELS[r.category] : '—') },
+    { key: 'work', header: t('importPage.workDone'), render: (r) => (r.work_codes.length ? r.work_codes.map(label).join(t('list.separator')) : '—') },
     {
-      key: 'errors', header: 'Problems',
+      key: 'errors', header: t('importPage.problems'),
       render: (r) => (r.errors.length ? (
         <ul className="flex flex-col gap-1 text-danger-700">
           {r.errors.map((error, index) => (
             <li key={index}>
-              <span className="font-semibold">{error.field ? FIELD_LABELS[error.field] : 'Row'}:</span> {error.message}
+              <span className="font-semibold">{error.field ? FIELD_LABELS[error.field] : t('importPage.rowProblem')}:</span> {error.message}
             </li>
           ))}
         </ul>
@@ -375,34 +372,33 @@ function ReportView({ report, rejection, label, onImport, onReset, busy }: {
   ]
 
   return (
-    <Card title={rejection ? 'Import refused' : 'Check results'}>
+    <Card title={rejection ? t('importPage.refused') : t('importPage.results')}>
       <div className="flex flex-col gap-5">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Summary term="Rows in the file" value={report.total_rows} />
-          <Summary term="Ready to import" value={report.valid_rows} />
-          <Summary term="With errors" value={report.invalid_rows} tone={hasErrors ? 'danger' : undefined} />
-          <Summary term="Mileage will be flagged" value={report.flagged_rows} tone={report.flagged_rows ? 'warning' : undefined} />
+          <Summary term={t('importPage.rowsInFile')} value={report.total_rows} />
+          <Summary term={t('importPage.ready')} value={report.valid_rows} />
+          <Summary term={t('importPage.withErrors')} value={report.invalid_rows} tone={hasErrors ? 'danger' : undefined} />
+          <Summary term={t('importPage.willBeFlagged')} value={report.flagged_rows} tone={report.flagged_rows ? 'warning' : undefined} />
         </dl>
 
         {rejection ? (
-          <Alert variant="danger" title="Nothing was imported">
-            {rejection} Something changed since the check, for example another import added the same service. Fix the
-            rows with errors, then check the file again.
+          <Alert variant="danger" title={t('importPage.nothingImported')}>
+            {t('importPage.refusedBody', { reason: rejection })}
           </Alert>
         ) : hasErrors ? (
-          <Alert variant="danger" title={`${rows(report.invalid_rows)} with errors`}>
-            Fix them in your file, then check it again. Nothing is imported while any row has an error.
+          <Alert variant="danger" title={t('importPage.rowsWithErrors', { rows: rows(report.invalid_rows) })}>
+            {t('importPage.fixThem')}
           </Alert>
         ) : (
-          <Alert variant="success" title={`All ${rows(report.total_rows)} are ready to import`}>
+          <Alert variant="success" title={t('importPage.allReady', { rows: rows(report.total_rows) })}>
             {report.flagged_rows > 0
-              ? `${records(report.flagged_rows)} will be saved with a mileage warning, because the reading does not fit the vehicle's earlier readings.`
-              : 'No mileage warnings expected.'}
+              ? t('importPage.willFlagBecause', { records: records(report.flagged_rows) })
+              : t('importPage.noWarnings')}
           </Alert>
         )}
 
         {report.warnings.length > 0 ? (
-          <Alert variant="warning" title="Warnings">
+          <Alert variant="warning" title={t('importPage.warnings')}>
             <ul className="list-disc ps-5">
               {report.warnings.map((warning) => <li key={warning}>{warning}</li>)}
             </ul>
@@ -410,25 +406,24 @@ function ReportView({ report, rejection, label, onImport, onReset, busy }: {
         ) : null}
 
         <div className="flex flex-col gap-3">
-          <Checkbox label="Show only rows with errors" checked={onlyErrors && hasErrors} disabled={!hasErrors}
+          <Checkbox label={t('importPage.onlyErrors')} checked={onlyErrors && hasErrors} disabled={!hasErrors}
             onChange={(event) => setOnlyErrors(event.target.checked)} />
           <p className="text-sm text-ink-500">
-            Row numbers count the data rows: in a CSV, row 1 is the line after the header. In JSON, row 1 is the
-            first item.
+            {t('importPage.rowNumbers')}
           </p>
-          <Table<ImportRowReport> caption="Rows in the file" rows={shown} rowKey={(r) => String(r.row)} columns={columns} />
+          <Table<ImportRowReport> caption={t('importPage.rowsInFile')} rows={shown} rowKey={(r) => String(r.row)} columns={columns} />
         </div>
 
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-3">
             <Button disabled={!canImport || busy} aria-describedby={canImport ? undefined : hintId} onClick={onImport}>
-              Import {records(report.valid_rows)}
+              {t('importPage.importN', { records: records(report.valid_rows) })}
             </Button>
-            <Button variant="secondary" disabled={busy} onClick={onReset}>Choose another file</Button>
+            <Button variant="secondary" disabled={busy} onClick={onReset}>{t('importPage.another')}</Button>
           </div>
           {canImport ? null : (
             <p id={hintId} className="text-sm text-ink-600">
-              {report.valid_rows === 0 && !hasErrors ? 'The file has no records to import.' : 'Fix every row with an error and check the file again before importing.'}
+              {report.valid_rows === 0 && !hasErrors ? t('importPage.noRecords') : t('importPage.fixAll')}
             </p>
           )}
         </div>

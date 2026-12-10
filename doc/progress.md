@@ -1,6 +1,6 @@
 # Sijil - Progress
 
-Last updated: 2026-12-08 (HA-07 Playwright e2e suite and Chrome/Firefox/Edge testing in review; before that HA-04 to HA-06 and VE-08 merged).
+Last updated: 2026-12-10 (HA-03 English/Arabic and RTL, HA-07 Playwright e2e, VE-06 deployment guide and VE-09 VIN decoder merged).
 
 Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 
@@ -31,6 +31,7 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 | NA-02 Users, roles, role-based views | Naser | Done | Turning a consumer into entity staff needs memberships (NA-04) |
 | HA-01 Frontend bootstrap and app shell | Hassan | Done | |
 | HA-02 Custom design system | Hassan | Done | Follow-ups for HA-08 are on the Trello card |
+| HA-03 English/Arabic and RTL | Hassan | Review | Branch `HA-03-i18n-rtl`. Typed EN/AR catalogs, header switcher (`?lang=`, saved in `localStorage`), full mirroring with logical utilities, Western digits, legal pages follow the app language. See [`I18N.md`](I18N.md). Arabic needs a native-speaker check. |
 | HA-04 Watchlist | Hassan | Done | PR #30. `/api/v1/me/watchlist` (watch any valid VIN, alerts on/off, unwatch); Watch button on `/vehicles/:vin` and the `/watchlist` page. Alerts reuse the VE-05 pipeline. |
 | HA-05 Admin review queue and audit log | Hassan | Done | PR #31. Read-only, platform admins: `/admin/flags` (mileage-flagged readings, corrections as the dispute trail) and `/admin/audit` (filterable audit log, credential-like keys redacted). |
 | HA-07 Playwright e2e and Chrome/Firefox/Edge testing | Hassan | Review | Branch `HA-07-e2e-browsers`. `e2e/` Playwright suite (35 tests, role/label locators, console-error guard) in Chromium, Firefox, Edge and a 375 px phone project; CI `e2e` job on the Compose stack. Local run against the real backend: Chromium 35/35, phone 4/4, Firefox 35/35; Edge blocked by group policy on the test PC, runs in CI. Fixed a 106 px sideways scroll at 375 px (dashboard table). Results and limitations: [`BROWSERS.md`](BROWSERS.md). |
@@ -120,7 +121,7 @@ Current results on `main`: backend 94 tests pass, frontend 67 tests pass, lint a
 - **Everyone: keep the legal pages true.** The Privacy Policy already describes licence documents (VE-03), in-app notifications (VE-05) and VIN decoding through NHTSA vPIC (VE-09), as designed in ARCHITECTURE.md. If your card stores, shows or shares data differently, or adds browser storage (e.g. a language preference in HA-03), update `frontend/src/pages/legal/privacy.ts` / `terms.ts` and `LEGAL_UPDATED` in the same PR. Hassan: the Arabic text needs a native-speaker check in HA-03, and the pages' own language switch can hand over to the app-wide one.
 - **Entity roles need an approved organization:** since NA-03, `effective_role` only counts memberships of approved organizations. A pending registrant is `consumer` in the UI, but `require_org_role` still lets them manage their own registration.
 - **Hassan (HA-05):** the admin flagged-records queue can reuse AG-06: `GET /api/v1/admin/records?flagged=true` (all filters, sorting and paging) and the `/admin/records` page.
-- **Hassan (HA-03):** the new pages `RecordSearchPage.tsx` and `workshop/ImportRecordsPage.tsx` are English only, ready for their strings to move into i18n.
+- **Hassan (HA-03):** done on `HA-03-i18n-rtl`: every page, including `RecordSearchPage.tsx` and `workshop/ImportRecordsPage.tsx`, reads its text from `frontend/src/i18n`. **Everyone:** new UI text goes into the catalogs (`frontend/src/i18n/messages/`, English and Arabic side by side) and layout uses logical utilities (`ms-`, `pe-`, `start-`, `text-end`); the tests fail otherwise. How-to in [`I18N.md`](I18N.md).
 - **Hassan (design system):** AG-06 added an optional `sort` prop to `Table` columns (sets `aria-sort`); it could go in `DESIGN_SYSTEM.md`. `Pagination` prints its total without a thousands separator ("1320 results"). With the extra nav entries, the desktop header wraps onto two lines between 640 and 760 px; moving AppLayout's desktop nav from `sm:` to `md:` fixes it.
 - **Everyone:** `src/lib/api.ts` can now send a file as the raw request body (`rawBody`), and `apiResponse()` returns the Response for downloads. `src/lib/download.ts` saves a response as a file. Use them for any new upload or download.
 - **Seed and test emails:** the email validator rejects reserved domains such as `.test` and `.local`. The seed's `@sijil.demo` addresses are fine. In tests, use `@example.ae`.

@@ -6,6 +6,7 @@ import { MAX_ODOMETER_KM, type OrgRecord } from './records'
 import type { RecordCategory } from './timeline'
 import type { FieldErrors } from './validation'
 import { parseVinFragment, westernDigits } from './vin'
+import { formatNumber, t } from '../i18n/core'
 
 export type SearchScope = 'organization' | 'admin'
 export type SortKey = 'service_date' | 'created_at' | 'odometer_km' | 'vin' | 'make' | 'organization_name'
@@ -239,26 +240,26 @@ export function validateFilters(filters: SearchFilters): FieldErrors<SearchField
   for (const key of ['yearFrom', 'yearTo'] as const) {
     const value = filters[key]
     if (value && (!DIGITS.test(value) || Number(value) < MIN_YEAR || Number(value) > MAX_YEAR)) {
-      errors[key] = `Enter a year between ${MIN_YEAR} and ${MAX_YEAR}.`
+      errors[key] = t('validation.yearRange', { min: String(MIN_YEAR), max: String(MAX_YEAR) })
     }
   }
   for (const key of ['odometerMin', 'odometerMax'] as const) {
     const value = filters[key]
     if (value && (!DIGITS.test(value) || Number(value) > MAX_ODOMETER_KM)) {
-      errors[key] = 'Enter whole kilometres between 0 and 2,000,000.'
+      errors[key] = t('validation.kmRange')
     }
   }
 
   const reversed = (from: string, to: string, numeric: boolean) =>
     !!from && !!to && (numeric ? Number(from) > Number(to) : from > to)
   if (!errors.yearFrom && !errors.yearTo && reversed(filters.yearFrom, filters.yearTo, true)) {
-    errors.yearTo = "Choose a year on or after the 'from' year."
+    errors.yearTo = t('validation.yearOrder')
   }
   if (reversed(filters.dateFrom, filters.dateTo, false)) {
-    errors.dateTo = "Choose a date on or after the 'from' date."
+    errors.dateTo = t('validation.dateOrder')
   }
   if (!errors.odometerMin && !errors.odometerMax && reversed(filters.odometerMin, filters.odometerMax, true)) {
-    errors.odometerMax = 'Enter a maximum that is at least the minimum.'
+    errors.odometerMax = t('validation.kmOrder')
   }
   return errors
 }
@@ -272,12 +273,9 @@ export function nextSort(current: Pick<SearchState, 'sort' | 'order'>, key: Sort
   return { sort: key, order: DESCENDING_FIRST.includes(key) ? 'desc' : 'asc' }
 }
 
-const count = new Intl.NumberFormat('en-GB')
-
 /** "Showing 21–40 of 132 records". */
 export function describeRange(page: number, pageSize: number, total: number, shown: number): string {
-  if (total === 1) return 'Showing 1 of 1 record'
   const first = (page - 1) * pageSize + 1
-  if (shown === 1) return `Showing ${count.format(first)} of ${count.format(total)} records`
-  return `Showing ${count.format(first)}–${count.format(first + shown - 1)} of ${count.format(total)} records`
+  if (shown <= 1) return t('range.records', { count: total, first, total })
+  return t('range.recordsSpan', { first, last: first + shown - 1, total: formatNumber(total) })
 }

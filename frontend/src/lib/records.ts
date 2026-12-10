@@ -6,6 +6,7 @@ import { ApiError, serverFieldErrors } from './api'
 import type { CorrectionReason, RecordCategory, TimelineRecord } from './timeline'
 import type { FieldErrors } from './validation'
 import { parseVin } from './vin'
+import { t } from '../i18n/core'
 
 export const MAX_ODOMETER_KM = 2_000_000
 
@@ -67,10 +68,10 @@ export function blankRecordFields(serviceDate: string): RecordFieldsForm {
 
 export function validateRecordFields(form: Omit<RecordFieldsForm, 'notes'>, today: string): FieldErrors<RecordField> {
   const errors: FieldErrors<RecordField> = {}
-  if (!form.serviceDate) errors.serviceDate = 'Enter the service date.'
-  else if (form.serviceDate > today) errors.serviceDate = 'The service date cannot be in the future.'
-  if (!form.category) errors.category = 'Choose a category.'
-  if (form.workCodes.length === 0) errors.workCodes = 'Choose at least one item of work done.'
+  if (!form.serviceDate) errors.serviceDate = t('validation.serviceDate')
+  else if (form.serviceDate > today) errors.serviceDate = t('validation.serviceDateFuture')
+  if (!form.category) errors.category = t('validation.category')
+  if (form.workCodes.length === 0) errors.workCodes = t('validation.workCodes')
   const odometerError = validateOdometer(form.odometer)
   if (odometerError) errors.odometer = odometerError
   return errors
@@ -116,7 +117,7 @@ export function recordFieldErrors(failure: unknown): FieldErrors<RecordField | '
 
 function validateOdometer(value: string): string | undefined {
   const text = value.trim()
-  if (!text) return 'Enter the odometer reading in km.'
-  if (!/^\d+$/.test(text) || Number(text) > MAX_ODOMETER_KM) return 'Enter whole kilometres between 0 and 2,000,000.'
+  if (!text) return t('validation.odometer')
+  if (!/^\d+$/.test(text) || Number(text) > MAX_ODOMETER_KM) return t('validation.kmRange')
   return undefined
 }

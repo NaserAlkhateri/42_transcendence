@@ -1,5 +1,7 @@
 // Partner API keys (NA-05). Types mirror backend/app/schemas/partner.py.
 
+import { t } from '../i18n/core'
+
 export interface ApiKeyRow {
   id: string
   partner_name: string
@@ -20,7 +22,7 @@ export interface IssuedApiKey {
 
 export function validatePartnerName(name: string): string | undefined {
   const value = name.trim()
-  if (value.length < 2) return 'Enter the partner’s name.'
-  if (value.length > 120) return 'Use at most 120 characters.'
+  if (value.length < 2) return t('validation.partnerName')
+  if (value.length > 120) return t('validation.atMost', { count: 120 })
   return undefined
 }

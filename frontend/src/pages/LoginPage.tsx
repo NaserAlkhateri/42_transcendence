@@ -7,11 +7,13 @@ import { errorMessage, serverFieldErrors } from '../lib/api'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { safeRedirect } from '../lib/redirect'
 import { validateLogin, type FieldErrors } from '../lib/validation'
+import { useT } from '../i18n/context'
 
 type Field = 'email' | 'password'
 
 export function LoginPage() {
-  useDocumentTitle('Log in')
+  const t = useT()
+  useDocumentTitle(t('auth.loginTitle'))
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -45,17 +47,17 @@ export function LoginPage() {
 
   return (
     <section className="mx-auto w-full max-w-md">
-      <h1 className="mb-6">Log in</h1>
+      <h1 className="mb-6">{t('auth.loginTitle')}</h1>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormAlert message={alert} />
-        <TextField label="Email" type="email" autoComplete="email" required
+        <TextField label={t('auth.email')} type="email" dir="ltr" autoComplete="email" required
           value={form.email} onChange={update('email')} error={errors.email} />
-        <TextField label="Password" type="password" autoComplete="current-password" required
+        <TextField label={t('auth.password')} type="password" autoComplete="current-password" required
           value={form.password} onChange={update('password')} error={errors.password} />
-        <Button type="submit" loading={busy}>Log in</Button>
+        <Button type="submit" loading={busy}>{t('auth.loginButton')}</Button>
       </form>
       <p className="mt-4 text-sm text-ink-600">
-        New to Sijil? <Link className="text-brand-800 underline" to="/signup">Create an account</Link>
+        {t('auth.newHere')} <Link className="text-brand-800 underline" to="/signup">{t('auth.createLink')}</Link>
       </p>
     </section>
   )

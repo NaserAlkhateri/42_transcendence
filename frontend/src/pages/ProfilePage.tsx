@@ -14,27 +14,31 @@ import {
   type FieldErrors,
 } from '../lib/validation'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { formatDate } from '../i18n/core'
+import { useT } from '../i18n/context'
+import { LtrText } from '../i18n/LtrText'
 
 export function ProfilePage({ user }: { user: User }) {
-  useDocumentTitle('Your profile')
+  const t = useT()
+  useDocumentTitle(t('profile.title'))
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-10">
       <div>
-        <h1 className="mb-4">Your profile</h1>
+        <h1 className="mb-4">{t('profile.title')}</h1>
         {user.must_change_password ? (
-          <FormAlert message="You are using a temporary password. Choose your own password below to continue." />
+          <FormAlert message={t('profile.tempPassword')} />
         ) : null}
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-ink-500">Email</dt>
-          <dd className="text-ink-900">{user.email}</dd>
-          <dt className="text-ink-500">Account type</dt>
+          <dt className="text-ink-500">{t('profile.email')}</dt>
+          <dd className="text-ink-900"><LtrText>{user.email}</LtrText></dd>
+          <dt className="text-ink-500">{t('profile.accountType')}</dt>
           <dd className="text-ink-900">{ROLE_LABELS[user.effective_role]}</dd>
-          <dt className="text-ink-500">Member since</dt>
-          <dd className="text-ink-900">{new Date(user.created_at).toLocaleDateString()}</dd>
+          <dt className="text-ink-500">{t('profile.memberSince')}</dt>
+          <dd className="text-ink-900">{formatDate(user.created_at, 'day')}</dd>
         </dl>
         {user.memberships.length ? (
           <div className="mt-6">
-            <h2 className="mb-2">Organizations</h2>
+            <h2 className="mb-2">{t('profile.organisations')}</h2>
             <ul className="flex flex-col gap-1 text-sm">
               {user.memberships.map((membership) => (
                 <li key={membership.id} className="text-ink-800">
@@ -42,9 +46,9 @@ export function ProfilePage({ user }: { user: User }) {
                     {membership.organization_name}
                   </Link>{' '}· {ROLE_LABELS[membership.role]}
                   {membership.organization_status !== 'approved' ? (
-                    <span className="text-warning-700"> · {STATUS_LABELS[membership.organization_status].toLowerCase()}</span>
+                    <span className="text-warning-700"> · {STATUS_LABELS[membership.organization_status].toLocaleLowerCase()}</span>
                   ) : null}
-                  {membership.status === 'inactive' ? <span className="text-ink-500"> · inactive</span> : null}
+                  {membership.status === 'inactive' ? <span className="text-ink-500"> · {t('profile.inactive')}</span> : null}
                 </li>
               ))}
             </ul>
@@ -59,6 +63,7 @@ export function ProfilePage({ user }: { user: User }) {
 
 function NameForm({ user }: { user: User }) {
   const { setUser } = useAuth()
+  const t = useT()
   const [fullName, setFullName] = useState(user.full_name)
   const [error, setError] = useState<string>()
   const [status, setStatus] = useState<string>()
@@ -74,7 +79,7 @@ function NameForm({ user }: { user: User }) {
     setBusy(true)
     try {
       setUser(await api<User>('/me', { method: 'PATCH', body: { full_name: fullName.trim() } }))
-      setStatus('Name saved.')
+      setStatus(t('profile.nameSaved'))
     } catch (failure) {
       setError(serverFieldErrors(failure, { full_name: 'fullName' }).fullName ?? errorMessage(failure))
     } finally {
@@ -84,11 +89,11 @@ function NameForm({ user }: { user: User }) {
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-      <h2>Details</h2>
-      <TextField label="Full name" autoComplete="name" maxLength={120} required
+      <h2>{t('profile.details')}</h2>
+      <TextField label={t('profile.fullName')} autoComplete="name" maxLength={120} required
         value={fullName} onChange={(event) => setFullName(event.target.value)} error={error} />
       {status ? <p role="status" className="text-sm text-brand-800">{status}</p> : null}
-      <Button type="submit" loading={busy}>Save name</Button>
+      <Button type="submit" loading={busy}>{t('profile.saveName')}</Button>
     </form>
   )
 }
@@ -97,6 +102,7 @@ type PasswordField = 'current' | 'next' | 'confirm'
 
 function PasswordForm() {
   const { setUser } = useAuth()
+  const t = useT()
   const [form, setForm] = useState({ current: '', next: '', confirm: '' })
   const [errors, setErrors] = useState<FieldErrors<PasswordField>>({})
   const [alert, setAlert] = useState<string>()
@@ -118,7 +124,7 @@ function PasswordForm() {
         body: { current_password: form.current, new_password: form.next },
       })
       setForm({ current: '', next: '', confirm: '' })
-      setStatus('Password changed. Other devices have been signed out.')
+      setStatus(t('profile.passwordChanged'))
       setUser(await api<User>('/me'))
     } catch (failure) {
       setErrors(serverFieldErrors(failure, { current_password: 'current', new_password: 'next' }))
@@ -133,18 +139,18 @@ function PasswordForm() {
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-      <h2>Change password</h2>
+      <h2>{t('profile.changePassword')}</h2>
       <FormAlert message={alert} />
-      <TextField label="Current password" type="password" autoComplete="current-password" required
+      <TextField label={t('profile.current')} type="password" autoComplete="current-password" required
         value={form.current} onChange={update('current')} error={errors.current} />
-      <TextField label="New password" type="password" autoComplete="new-password" required
+      <TextField label={t('profile.new')} type="password" autoComplete="new-password" required
         minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH}
-        hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+        hint={t('auth.passwordHint', { count: PASSWORD_MIN_LENGTH })}
         value={form.next} onChange={update('next')} error={errors.next} />
-      <TextField label="Confirm new password" type="password" autoComplete="new-password" required
+      <TextField label={t('profile.confirm')} type="password" autoComplete="new-password" required
         value={form.confirm} onChange={update('confirm')} error={errors.confirm} />
       {status ? <p role="status" className="text-sm text-brand-800">{status}</p> : null}
-      <Button type="submit" loading={busy}>Change password</Button>
+      <Button type="submit" loading={busy}>{t('profile.changePassword')}</Button>
     </form>
   )
 }

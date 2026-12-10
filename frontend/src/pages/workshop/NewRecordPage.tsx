@@ -18,19 +18,21 @@ import {
 } from '../../lib/records'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import type { FieldErrors } from '../../lib/validation'
+import { useT } from '../../i18n/context'
 
 /** /workshop/records/new: entity staff and admins append a service record for their approved organization. */
 export function NewRecordPage() {
-  useDocumentTitle('Add a service record')
+  const t = useT()
+  useDocumentTitle(t('record.newTitle'))
   const { user } = useAuth()
   const organizations = user ? submittingOrganizations(user) : []
 
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1>Add a service record</h1>
+        <h1>{t('record.newTitle')}</h1>
         <p className="text-ink-600">
-          Records are permanent. A mistake is fixed with a correction, and both stay on the vehicle&apos;s history.
+          {t('record.newIntro')}
         </p>
       </header>
       {organizations.length > 0 ? <RecordFormCard organizations={organizations} /> : <AwaitingApproval />}
@@ -39,9 +41,10 @@ export function NewRecordPage() {
 }
 
 export function AwaitingApproval() {
+  const t = useT()
   return (
-    <Alert variant="info" title="Your organisation is waiting for approval">
-      You can add and correct records once a platform admin approves your organisation and your membership is active.
+    <Alert variant="info" title={t('record.awaitingTitle')}>
+      {t('record.awaitingBody')}
     </Alert>
   )
 }
@@ -50,15 +53,16 @@ export function AwaitingApproval() {
 export function OrganizationPicker({ organizations, value, onChange, error, disabled }: {
   organizations: Membership[]; value: string; onChange: (id: string) => void; error?: string; disabled?: boolean
 }) {
+  const t = useT()
   if (organizations.length === 1) {
     return (
       <p className="text-sm text-ink-600">
-        Organisation: <span className="font-semibold text-ink-900">{organizations[0].organization_name}</span>
+        {t('record.organisationLine')} <span className="font-semibold text-ink-900">{organizations[0].organization_name}</span>
       </p>
     )
   }
   return (
-    <Select label="Organisation" required placeholder="Choose…" value={value} error={error} disabled={disabled}
+    <Select label={t('record.organisation')} required placeholder={t('org.choose')} value={value} error={error} disabled={disabled}
       options={organizations.map((m) => ({ value: m.organization_id, label: m.organization_name }))}
       onChange={(event) => onChange(event.target.value)} />
   )
@@ -66,16 +70,16 @@ export function OrganizationPicker({ organizations, value, onChange, error, disa
 
 /** Success notice after a record or correction is saved, with the mileage-warning explanation when flagged. */
 export function SavedNotice({ record, message, onDismiss }: { record: OrgRecord; message: string; onDismiss: () => void }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-3">
       <Alert variant="success" onDismiss={onDismiss}>
-        {message} VIN <span className="font-mono">{record.vin}</span>.{' '}
-        <Link to={`/vehicles/${record.vin}`} className="font-medium underline">View vehicle history</Link>
+        {message} <bdi dir="ltr" className="font-mono">{record.vin}</bdi>.{' '}
+        <Link to={`/vehicles/${record.vin}`} className="font-medium underline">{t('record.viewHistory')}</Link>
       </Alert>
       {record.is_mileage_flagged ? (
         <Alert variant="warning">
-          The odometer reading does not fit this vehicle&apos;s earlier readings, so it was saved with a mileage
-          warning. It stays visible on the public history.
+          {t('record.flagged')}
         </Alert>
       ) : null}
     </div>
@@ -83,6 +87,7 @@ export function SavedNotice({ record, message, onDismiss }: { record: OrgRecord;
 }
 
 function RecordFormCard({ organizations }: { organizations: Membership[] }) {
+  const t = useT()
   const [organizationId, setOrganizationId] = useState(organizations.length === 1 ? organizations[0].organization_id : '')
   const [vin, setVin] = useState('')
   const [fields, setFields] = useState(() => blankRecordFields(uaeToday()))
@@ -96,7 +101,7 @@ function RecordFormCard({ organizations }: { organizations: Membership[] }) {
     event.preventDefault()
     setAlert(undefined)
     const checked = validateRecordForm({ ...fields, vin }, today)
-    const clientErrors = { ...checked.errors, ...(organizationId ? {} : { organization: 'Choose an organisation.' }) }
+    const clientErrors = { ...checked.errors, ...(organizationId ? {} : { organization: t('record.chooseOrg') }) }
     setErrors(clientErrors)
     if (Object.keys(clientErrors).length > 0 || !checked.vin) return
 
@@ -118,16 +123,16 @@ function RecordFormCard({ organizations }: { organizations: Membership[] }) {
   return (
     <Card>
       {saved ? (
-        <div className="mb-5"><SavedNotice record={saved} message="Record saved for" onDismiss={() => setSaved(undefined)} /></div>
+        <div className="mb-5"><SavedNotice record={saved} message={t('record.savedFor')} onDismiss={() => setSaved(undefined)} /></div>
       ) : null}
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <FormAlert message={alert} />
         <OrganizationPicker organizations={organizations} value={organizationId} onChange={setOrganizationId} error={errors.organization} />
-        <TextField label="VIN (chassis number)" required hint="17 characters. On the Mulkiya it is the Chassis No."
+        <TextField label={t('vin.label')} required hint={t('record.vinHint')} dir="ltr"
           autoComplete="off" spellCheck={false} maxLength={40} value={vin} error={errors.vin}
           onChange={(event) => setVin(event.target.value)} />
         <RecordFieldset value={fields} onChange={setFields} errors={errors} today={today} />
-        <Button type="submit" loading={busy} className="self-start">Save record</Button>
+        <Button type="submit" loading={busy} className="self-start">{t('record.save')}</Button>
       </form>
     </Card>
   )

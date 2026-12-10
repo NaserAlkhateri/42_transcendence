@@ -6,13 +6,17 @@ import { errorMessage, http, serverFieldErrors } from '../lib/api'
 import type { OrganizationMember } from '../lib/organizations'
 import { MEMBER_ROLES, ROLE_LABELS } from '../lib/roles'
 import { validateEmail, validateFullName, type FieldErrors } from '../lib/validation'
+import { useT } from '../i18n/context'
+import { LtrText } from '../i18n/LtrText'
 
-const ROLE_OPTIONS = MEMBER_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
+/** Built on each render so the labels follow the language. */
+const roleOptions = () => MEMBER_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
 /** Members of one organisation, for its entity admins and for platform admins (NA-04). The API decides
  * who may do what; it also keeps at least one active entity admin and refuses unapproved organisations. */
 export function MembersPanel({ organizationId, onChanged }: { organizationId: string; onChanged?: () => void }) {
   const { user: me, setUser } = useAuth()
+  const t = useT()
   const [members, setMembers] = useState<OrganizationMember[]>()
   const [alert, setAlert] = useState<string>()
   const [removing, setRemoving] = useState<OrganizationMember>()
@@ -51,40 +55,40 @@ export function MembersPanel({ organizationId, onChanged }: { organizationId: st
   const base = `/organizations/${organizationId}/members`
 
   return (
-    <Card title="Members">
+    <Card title={t('members.title')}>
       <div className="flex flex-col gap-6">
         <FormAlert message={alert} />
-        <Table<OrganizationMember> caption="Organisation members" rows={members ?? []} rowKey={(m) => m.membership_id}
-          emptyMessage={members ? 'No members yet.' : 'Loading members…'}
+        <Table<OrganizationMember> caption={t('members.caption')} rows={members ?? []} rowKey={(m) => m.membership_id}
+          emptyMessage={members ? t('members.empty') : t('members.loading')}
           columns={[
-            { key: 'name', header: 'Name', render: (m) => <>{m.full_name}{m.user_id === me?.id ? <span className="text-ink-500"> (you)</span> : null}</> },
-            { key: 'email', header: 'Email', render: (m) => m.email },
+            { key: 'name', header: t('members.name'), render: (m) => <>{m.full_name}{m.user_id === me?.id ? <span className="text-ink-500">{t('members.you')}</span> : null}</> },
+            { key: 'email', header: t('members.email'), render: (m) => <LtrText>{m.email}</LtrText> },
             {
-              key: 'role', header: 'Role',
+              key: 'role', header: t('members.role'),
               render: (m) => (
-                <Select label={`Role of ${m.full_name}`} hideLabel options={ROLE_OPTIONS} value={m.role} disabled={busy}
+                <Select label={t('members.roleOf', { name: m.full_name })} hideLabel options={roleOptions()} value={m.role} disabled={busy}
                   onChange={(event) => void change(
                     () => http.patch(`${base}/${m.membership_id}`, { role: event.target.value as MemberRole }), m.user_id)} />
               ),
             },
             {
-              key: 'status', header: 'Status',
-              render: (m) => <Badge variant={m.status === 'active' ? 'success' : 'neutral'}>{m.status === 'active' ? 'Active' : 'Inactive'}</Badge>,
+              key: 'status', header: t('members.status'),
+              render: (m) => <Badge variant={m.status === 'active' ? 'success' : 'neutral'}>{m.status === 'active' ? t('members.active') : t('members.inactive')}</Badge>,
             },
             {
-              key: 'actions', header: 'Actions',
+              key: 'actions', header: t('members.actions'),
               render: (m) => (
                 <div className="flex flex-wrap gap-2">
                   <Button variant="ghost" size="sm" disabled={busy}
-                    aria-label={`${m.status === 'active' ? 'Deactivate' : 'Reactivate'} ${m.full_name}`}
+                    aria-label={m.status === 'active' ? t('members.deactivateName', { name: m.full_name }) : t('members.reactivateName', { name: m.full_name })}
                     onClick={() => void change(() => http.patch(`${base}/${m.membership_id}`, {
                       status: m.status === 'active' ? 'inactive' : 'active',
                     }), m.user_id)}>
-                    {m.status === 'active' ? 'Deactivate' : 'Reactivate'}
+                    {m.status === 'active' ? t('members.deactivate') : t('members.reactivate')}
                   </Button>
-                  <Button variant="ghost" size="sm" disabled={busy} aria-label={`Remove ${m.full_name}`}
+                  <Button variant="ghost" size="sm" disabled={busy} aria-label={t('members.removeName', { name: m.full_name })}
                     onClick={() => setRemoving(m)}>
-                    Remove
+                    {t('members.remove')}
                   </Button>
                 </div>
               ),
@@ -97,19 +101,19 @@ export function MembersPanel({ organizationId, onChanged }: { organizationId: st
         </div>
       </div>
 
-      <Modal open={!!removing} title={removing ? `Remove ${removing.full_name}?` : 'Remove member'} onClose={() => setRemoving(undefined)}
+      <Modal open={!!removing} title={removing ? t('members.removeTitle', { name: removing.full_name }) : t('members.removeMember')} onClose={() => setRemoving(undefined)}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setRemoving(undefined)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setRemoving(undefined)}>{t('ui.cancel')}</Button>
             <Button variant="danger" loading={busy} onClick={() => {
               const target = removing
               if (!target) return
               void change(() => http.delete(`${base}/${target.membership_id}`), target.user_id).then(() => setRemoving(undefined))
-            }}>Remove</Button>
+            }}>{t('members.remove')}</Button>
           </>
         }>
         <p>
-          They lose access to this organisation straight away. Their account stays, and records they added keep their name.
+          {t('members.removeBody')}
         </p>
       </Modal>
     </Card>
@@ -119,6 +123,7 @@ export function MembersPanel({ organizationId, onChanged }: { organizationId: st
 type AddField = 'email'
 
 function AddExistingMember({ base, onAdded }: { base: string; onAdded: () => Promise<boolean> }) {
+  const t = useT()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<MemberRole>('entity_staff')
   const [errors, setErrors] = useState<FieldErrors<AddField>>({})
@@ -146,12 +151,12 @@ function AddExistingMember({ base, onAdded }: { base: string; onAdded: () => Pro
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3" aria-labelledby="add-member-heading">
-      <h3 id="add-member-heading">Add someone with an account</h3>
+      <h3 id="add-member-heading">{t('members.addHeading')}</h3>
       <FormAlert message={alert} />
-      <TextField label="Their account email" type="email" autoComplete="off" maxLength={320} required
+      <TextField label={t('members.theirEmail')} type="email" dir="ltr" autoComplete="off" maxLength={320} required
         value={email} error={errors.email} onChange={(event) => setEmail(event.target.value)} />
-      <Select label="Their role" options={ROLE_OPTIONS} value={role} onChange={(event) => setRole(event.target.value as MemberRole)} />
-      <Button type="submit" variant="secondary" loading={busy}>Add member</Button>
+      <Select label={t('members.theirRole')} options={roleOptions()} value={role} onChange={(event) => setRole(event.target.value as MemberRole)} />
+      <Button type="submit" variant="secondary" loading={busy}>{t('members.add')}</Button>
     </form>
   )
 }
@@ -164,6 +169,7 @@ interface Created {
 }
 
 function CreateStaffAccount({ base, onCreated }: { base: string; onCreated: () => Promise<boolean> }) {
+  const t = useT()
   const [form, setForm] = useState({ fullName: '', email: '', role: 'entity_staff' as MemberRole })
   const [errors, setErrors] = useState<FieldErrors<StaffField>>({})
   const [alert, setAlert] = useState<string>()
@@ -199,24 +205,24 @@ function CreateStaffAccount({ base, onCreated }: { base: string; onCreated: () =
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3" aria-labelledby="create-staff-heading">
-      <h3 id="create-staff-heading">Create a staff account</h3>
+      <h3 id="create-staff-heading">{t('members.createHeading')}</h3>
       <FormAlert message={alert} />
       {created ? (
-        <Alert variant="success" title={`Account created for ${created.member.full_name}`}>
-          <p>Give them this temporary password in person. It is shown only once; they must change it when they first sign in.</p>
+        <Alert variant="success" title={t('members.created', { name: created.member.full_name })}>
+          <p>{t('members.tempNote')}</p>
           <p className="mt-2">
-            Email: <span className="font-mono">{created.member.email}</span><br />
-            Temporary password: <span className="font-mono select-all" data-testid="temporary-password">{created.temporary_password}</span>
+            {t('members.emailLabel')} <bdi dir="ltr" className="font-mono">{created.member.email}</bdi><br />
+            {t('members.tempLabel')} <bdi dir="ltr" className="font-mono select-all" data-testid="temporary-password">{created.temporary_password}</bdi>
           </p>
         </Alert>
       ) : null}
-      <TextField label="Full name" autoComplete="off" maxLength={120} required
+      <TextField label={t('members.fullName')} autoComplete="off" maxLength={120} required
         value={form.fullName} error={errors.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} />
-      <TextField label="Work email" type="email" autoComplete="off" maxLength={320} required
+      <TextField label={t('members.workEmail')} type="email" dir="ltr" autoComplete="off" maxLength={320} required
         value={form.email} error={errors.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
-      <Select label="Role of the new account" options={ROLE_OPTIONS} value={form.role}
+      <Select label={t('members.newRole')} options={roleOptions()} value={form.role}
         onChange={(event) => setForm({ ...form, role: event.target.value as MemberRole })} />
-      <Button type="submit" variant="secondary" loading={busy}>Create account</Button>
+      <Button type="submit" variant="secondary" loading={busy}>{t('members.create')}</Button>
     </form>
   )
 }

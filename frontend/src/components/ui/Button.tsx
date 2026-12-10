@@ -3,6 +3,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { cx } from './cx'
 import { Icon, type IconName } from './Icon'
 import { Spinner } from './Spinner'
+import { useT } from '../../i18n/context'
 
 import { buttonClass, type ButtonVariant, type ButtonSize } from './button-styles'
 
@@ -20,6 +21,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   { variant, size, block, loading = false, icon, type = 'button', disabled, className, children, ...rest },
   ref,
 ) {
+  const t = useT()
   return (
     <button
       ref={ref}
@@ -29,7 +31,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cx(buttonClass({ variant, size, block }), className)}
       {...rest}
     >
-      {loading ? <Spinner size="sm" label="Working" /> : icon ? <Icon name={icon} size={size === 'sm' ? 16 : 18} /> : null}
+      {loading ? <Spinner size="sm" label={t('ui.working')} /> : icon ? <Icon name={icon} size={size === 'sm' ? 16 : 18} /> : null}
       {children}
     </button>
   )
