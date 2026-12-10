@@ -73,3 +73,50 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 deploy/test_deployment.py
+
+  e2e:
+    # HA-07: the Playwright suite in Chromium, Firefox and Edge against the real Compose stack (Caddy HTTPS).
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      E2E_BASE_URL: https://localhost
+      E2E_DEMO_PASSWORD: ci-e2e-demo-password
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Start the stack
+        run: |
+          cp .env.example .env
+          sed -i -e 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-e2e-db-password/'                  -e 's/^MINIO_ROOT_PASSWORD=.*/MINIO_ROOT_PASSWORD=ci-e2e-minio-password/'                  -e "s/^SEED_DEMO_PASSWORD=.*/SEED_DEMO_PASSWORD=$E2E_DEMO_PASSWORD/" .env
+          docker compose -f compose.yaml -f e2e/compose.e2e.yaml up --build -d
+          curl --insecure --fail --retry 30 --retry-delay 2 --retry-all-errors https://localhost/health
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install Playwright and browsers
+        working-directory: e2e
+        run: |
+          npm ci
+          npm run typecheck
+          npx playwright install --with-deps chromium firefox msedge
+      - name: Run e2e (chromium, firefox, msedge, mobile-chromium)
+        working-directory: e2e
+        run: npx playwright test
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose logs init api caddy
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f compose.yaml -f e2e/compose.e2e.yaml down --volumes
