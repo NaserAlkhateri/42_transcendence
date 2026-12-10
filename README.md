@@ -252,7 +252,7 @@ How each module is built and how to demonstrate it. API details are in [`backend
 - **Release work at the end:**
   - reviewed Naser's cards and fixed what the review found;
   - added admin user creation;
-  - finished Hassan's responsive and accessibility card (HA-08);
+  - finished Hassan's responsive and accessibility card (HA-08) and his final Arabic review (HA-09);
   - signed off every module against the subject.
 - **Challenges:**
   - Two workshops submitting for the same car at the same moment could both miss a mileage drop. Locking the vehicle row inside the transaction fixed this, and a concurrency test proves it.
@@ -302,7 +302,7 @@ How each module is built and how to demonstrate it. API details are in [`backend
 - Rate-limit counters live in API process memory. That is correct for the single API container in `compose.yaml`; several replicas would need Redis counters.
 - There is no email delivery. New staff accounts, admin-created users and password resets use a temporary password shown once to the admin, and the user must replace it at first sign-in.
 - The MinIO Community Edition used for licence files is archived upstream. It is pinned and isolated for this demo; production should use a maintained private S3-compatible service.
-- The Arabic text was written with the [UAE glossary](doc/UAE_MARKET.md); Naser and Hassan review it before the evaluation.
+- The Arabic text was reviewed by the team against the [UAE glossary](doc/UAE_MARKET.md) (NA-09, HA-09), not by a professional translator.
 
 ## Resources and AI use
 
@@ -318,10 +318,10 @@ How each module is built and how to demonstrate it. API details are in [`backend
 
 | Member | Tasks and parts where AI assisted |
 | --- | --- |
-| Agegnew | Scaffolding the backend and models, the mileage-flag and import transaction logic and their concurrency tests, the PDF layout, search and import/export, merge-conflict resolution, the final code review of NA-03 to NA-07, the HA-08 accessibility pass, and drafting the README and progress notes. |
+| Agegnew | Scaffolding the backend and models, the mileage-flag and import transaction logic and their concurrency tests, the PDF layout, search and import/export, merge-conflict resolution, the final code review of NA-03 to NA-07, the HA-08 accessibility pass, the Arabic review of Hassan's pages (HA-09), and drafting the README and progress notes. |
 | Naser | The session, CSRF and Argon2id auth code with the signup/login/profile pages (NA-01), the role dependencies, user CRUD API and role-based navigation (NA-02), the organisation registration and approve/reject/resubmit flow (NA-03), the member and staff-account endpoints and pages (NA-04), the partner key model, rate limiter and `doc/PARTNER_API.md` (NA-05), the throttling, session rotation, row-locked last-admin checks and the cross-organisation test matrix (NA-06), first drafts of the Privacy Policy and Terms in both languages (NA-07), and checking the Arabic wording against the UI glossary (NA-09). I wrote the acceptance criteria and reviewed and tested each change. |
 | Veronika | The Dockerfiles, Compose and Caddy configuration and startup instructions (VE-02), the document API, storage and upload/preview UI (VE-03), Redis and the WebSocket API with reconnect (VE-04), the notification API and inbox (VE-05), the deployment docs and ERD check (VE-06), the CI workflow, recovery scripts and smoke test (VE-08), and the offline decoder with vPIC integration (VE-09). |
-| Hassan | Implementation, tests and documentation of their cards HA-01 to HA-07. |
+| Hassan | Scaffolding the app shell, routes and typed API client (HA-01), the design-system components and the showcase page (HA-02), moving UI text into the English/Arabic catalogs and the right-to-left checks (HA-03), the watchlist, admin review and entity dashboard pages with their tests (HA-04 to HA-06), and the Playwright specs and CI job (HA-07). Hassan reviewed and tested each change. |
 
 ## Further documentation
 

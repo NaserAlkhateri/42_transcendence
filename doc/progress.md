@@ -23,7 +23,7 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 - **Release review (2026-12-10, Agegnew):** NA-03 to NA-07 were peer-reviewed and closed. Fixes from the review: an approved organisation's name and type are locked for entity admins; the last entity admin is protected on every path (including disabling or deleting the account) with a row lock; business registrations are throttled; a duplicate member add answers 409; the 1 MB body limit also counts streamed bodies; platform admins can create users; the Privacy Policy describes what the audit log keeps; the unused `attachments` table is dropped (migration `0006`). Entity admins can remove their own licence files while the business is under review.
 - **HA-08 finished (Hassan's card, completed by Agegnew):** UAE copy pass (home page for UAE car buyers with the VIN/Mulkiya guidance, UAE demo data in the showcase, sand surface tokens), contrast fixes for text and control borders, modal drag fix, reduced motion, focus moves to the first invalid field in every form, EmptyState heading levels, the menu's `aria-controls`, the textarea counter, a per-page error boundary, an automatic retry after `csrf_failed`, the Access-denied tab title, the full colour scales and icon list in `DESIGN_SYSTEM.md`, and the unused `components/TextField.tsx` removed.
 - **NA-08 module sign-off: 17 points claimed** (5 majors + 7 minors; 14 required). Every claimed module was checked against the subject's bullets; see the [README modules table](../README.md#modules). The notification minor is not claimed: the inbox does not cover every create, update and delete action.
-- **Before the evaluation (open):** NA-09 (Naser) and HA-09 (Hassan). Each confirms their AI-use row and contributions in the README and reviews the Arabic text of their pages.
+- **Final review before submission:** NA-09 (Naser, PR #37) and HA-09 (Hassan's card, done by Agegnew). The README AI-use rows and contributions are final, and the Arabic text was reviewed against the glossary and checked page by page in the browser.
 
 ## Card status
 
@@ -61,8 +61,8 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 | NA-07 Privacy Policy and Terms of Service | Naser | Done | `/privacy`, `/terms` (`?lang=ar` for Arabic); text in `frontend/src/pages/legal/` |
 | HA-08 Responsive, accessible UI and UAE pass | Hassan (finished by Agegnew) | Done | UAE copy and demo data, contrast, focus on the first invalid field, error boundary per page, CSRF retry; see the summary above |
 | NA-08 PO: acceptance and module sign-off | Naser (done by Agegnew) | Done | 17 points signed off against the subject; README modules table |
-| NA-09 Final review: README, AI use, Arabic text | Naser | To Do | Due 11 Dec 2026, before submission |
-| HA-09 Final review: README, AI use, Arabic text | Hassan | To Do | Due 11 Dec 2026, before submission |
+| NA-09 Final review: README, AI use, Arabic text | Naser | Done | PR #37: Arabic fixes for his catalogs and the legal pages, his AI-use row |
+| HA-09 Final review: README, AI use, Arabic text | Hassan (done by Agegnew) | Done | Arabic review of the remaining catalogs, Arabic click-through on desktop and phone, his AI-use row |
 
 Week-1 review fixes merged on 2026-10-13:
 - `GET /api/v1/auth/session` answers 200 with `user: null` for guests, so loading the app no longer prints a 401 in the console.

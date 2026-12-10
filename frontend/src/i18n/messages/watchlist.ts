@@ -41,7 +41,7 @@ export const watchlistAr: Translation<typeof watchlistEn> = {
   "watchlist.vehicle": "المركبة",
   "watchlist.vin": "رقم الشاصي",
   "watchlist.records": "السجلات",
-  "watchlist.new": "{count} جديد",
+  "watchlist.new": "جديدة: {count}",
   "watchlist.latest": "آخر خدمة",
   "watchlist.noHistory": "لا يوجد سجل بعد",
   "watchlist.since": "متابَع منذ",

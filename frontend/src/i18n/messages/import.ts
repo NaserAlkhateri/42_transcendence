@@ -35,7 +35,7 @@ export const importAr: Translation<typeof importEn> = {
   'import.check.none': 'اختر ملف CSV أو JSON.',
   'import.check.type': 'اختر ملفًا بامتداد ‎.csv أو ‎.json.',
   'import.check.empty': 'الملف فارغ. اختر ملفًا يحتوي على سجل واحد على الأقل.',
-  'import.check.size': 'حجم الملف أكبر من 512 KB. قسّمه إلى ملفات لا يتجاوز كل منها {rows} سجل.',
+  'import.check.size': 'حجم الملف أكبر من 512 كيلوبايت. قسّمه إلى ملفات لا يتجاوز كل منها {rows} سجل.',
   'import.fileError.unsupported_media_type': 'لا يمكن استيراد هذا النوع من الملفات',
   'import.fileError.payload_too_large': 'الملف كبير جدًا',
   'import.fileError.invalid_encoding': 'الملف ليس نصًا بترميز UTF-8',
@@ -46,5 +46,5 @@ export const importAr: Translation<typeof importEn> = {
   'import.fileError.duplicate_columns': 'يتكرر أحد الأعمدة أكثر من مرة',
   'import.fileError.too_many_rows': 'يحتوي الملف على عدد كبير جدًا من السجلات',
   'import.fileError.organization_not_approved': 'لا يمكن لمنشأتك إضافة سجلات بعد',
-  'import.templateNote': 'صف مثال. استبدله بسجلاتك.',
+  'import.templateNote': 'صف تجريبي. استبدله بسجلاتك.',
 }
