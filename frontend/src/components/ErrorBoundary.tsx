@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
-import { Button } from './ui'
+import { Button, Icon } from './ui'
 import { t } from '../i18n/core'
 
 interface Props {
@@ -28,7 +28,10 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <section role="alert" className="mx-auto max-w-md py-16 text-center">
+      <section role="alert" className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
+        <span aria-hidden="true" className="mb-5 flex size-14 items-center justify-center rounded-full bg-danger-50 text-danger-700 ring-8 ring-danger-50/60">
+          <Icon name="alert" size={26} />
+        </span>
         <h1 className="mb-2">{t('error.title')}</h1>
         <p className="mb-6 text-ink-600">{t('error.body')}</p>
         <Button

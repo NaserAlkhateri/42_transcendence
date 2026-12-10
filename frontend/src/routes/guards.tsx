@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 
 import { useAuth, type EffectiveRole } from '../auth/auth-context'
-import { Alert } from '../components/ui'
+import { Alert, Icon, PageHeader, buttonClass } from '../components/ui'
 import { hasRole } from '../lib/roles'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { safeRedirect } from '../lib/redirect'
@@ -34,14 +34,21 @@ export function RequireRole({ roles, children }: { roles: readonly EffectiveRole
   return children
 }
 
-/** Shown in place of a page the account's role can't use. It names itself in the browser tab too. */
+/** Shown in place of a page the account's role can't use. It names itself in the browser tab too, explains why in an
+ *  alert and offers the way back home. */
 function AccessDenied() {
   const t = useT()
   useDocumentTitle(t('guard.deniedTitle'))
   return (
-    <section className="mx-auto flex max-w-md flex-col gap-4 py-10 text-center">
-      <h1>{t('guard.deniedTitle')}</h1>
+    <section className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <PageHeader title={t('guard.deniedTitle')} />
       <Alert variant="danger">{t('guard.deniedBody')}</Alert>
+      <div>
+        <Link to="/" className={buttonClass({ variant: 'secondary' })}>
+          <Icon name="home" size={18} />
+          {t('notFound.home')}
+        </Link>
+      </div>
     </section>
   )
 }

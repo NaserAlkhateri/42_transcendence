@@ -43,6 +43,11 @@ export const recordsEn = {
   "correct.whatFix": "What does this correction fix?",
   "correct.choose": "Choose…",
   "correct.save": "Save correction",
+  "record.sectionVehicle": "Vehicle",
+  "record.sectionService": "Service",
+  "record.vinPreview": "Will be saved as",
+  "correct.recordsFor": "Records for VIN",
+  "correct.original": "Original record",
 } as const
 
 export const recordsAr: Translation<typeof recordsEn> = {
@@ -87,4 +92,9 @@ export const recordsAr: Translation<typeof recordsEn> = {
   "correct.whatFix": "ما الذي يصحّحه هذا التصحيح؟",
   "correct.choose": "اختر…",
   "correct.save": "حفظ التصحيح",
+  "record.sectionVehicle": "المركبة",
+  "record.sectionService": "الخدمة",
+  "record.vinPreview": "سيُحفظ بهذه الصيغة",
+  "correct.recordsFor": "سجلات رقم الشاصي",
+  "correct.original": "السجل الأصلي",
 }

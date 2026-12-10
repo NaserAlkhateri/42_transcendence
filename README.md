@@ -149,7 +149,7 @@ The team assigns tasks on the Transcendence Trello board and tracks them through
 | Live updates | WebSocket over Redis: new records appear on open timelines, and alerts reach watchers, without a refresh. Missed events are caught up after a reconnect. | Veronika |
 | Notification centre | Inbox with unread count, mark read/unread/all, synchronised across your sessions. Covers watch alerts and organisation, membership and account events. | Veronika |
 | CI, smoke test and backups | GitHub Actions runs backend, frontend, deployment and browser checks on every pull request. Includes a PostgreSQL/MinIO backup and restore drill. | Veronika |
-| App shell and design system | Routing, typed API client, error handling, and 17 reusable components with tokens, icons and a live `/design-system` showcase. | Hassan |
+| App shell and design system | Routing, the signed-in sidebar shell, typed API client, error handling, and 23 reusable components with tokens, icons and a live `/design-system` showcase. | Hassan |
 | English/Arabic with RTL | Language switcher. Every page is translated, and the whole layout mirrors in Arabic. Western digits are used everywhere. | Hassan |
 | Watchlist | Watch any VIN, turn alerts on or off, unwatch. | Hassan |
 | Admin review | The flagged-readings queue, the corrections trail, and a filterable audit log. | Hassan |
@@ -173,7 +173,7 @@ The team assigns tasks on the Transcendence Trello board and tracks them through
 | Advanced search | Minor | 1 | Workshops and admins must find records across many cars. | Server-side filters, six sort columns with stable tie-breakers, page and page size, and the state kept in the URL. | Agegnew |
 | File upload and management | Minor | 1 | Businesses prove they are licensed. | PDF, JPEG and PNG checked by type, size and magic bytes on both sides. Private MinIO with access checks, preview, an upload progress bar, and audited removal. | Veronika |
 | Support for additional browsers | Minor | 1 | Partners and staff use Firefox and Edge. | The same Playwright suite runs in Chrome, Firefox and Edge in CI. The differences are documented in `doc/BROWSERS.md`. | Hassan |
-| Custom design system | Minor | 1 | One consistent, accessible look across many pages. | 17 reusable components, colour tokens with checked contrast, a type scale, 20 local icons, and the `/design-system` showcase. | Hassan |
+| Custom design system | Minor | 1 | One consistent, accessible look across many pages. | 23 reusable components (including a VIN plate, odometer readout, stat card, page header and filter toolbar), colour tokens with checked contrast, self-hosted Noto Sans and Noto Sans Arabic, a type scale, 44 local icons, and the `/design-system` showcase. | Hassan |
 | Data export and import | Minor | 1 | Workshops move from paper or other systems in bulk. | CSV and JSON export, and import with a dry-run check per row and field. Bulk import runs as one all-or-nothing transaction. | Agegnew |
 | **Total** | **5 majors + 7 minors** | **17** | | | |
 
@@ -298,7 +298,7 @@ How each module is built and how to demonstrate it. API details are in [`backend
 
 ## Known limitations
 
-- A wrong password answers HTTP 401. Chrome lists that response in the console as a network log line. It is not a JavaScript error, and the app shows a normal message.
+- Our web app gets expected API errors, such as a wrong password, as HTTP 200 with the real status in `X-Sijil-Status`. This keeps Chrome's console clean, but the API access log shows those answers as 200. Other API clients get the real 4xx codes ([SECURITY.md](doc/SECURITY.md)).
 - Rate-limit counters live in API process memory. That is correct for the single API container in `compose.yaml`; several replicas would need Redis counters.
 - There is no email delivery. New staff accounts, admin-created users and password resets use a temporary password shown once to the admin, and the user must replace it at first sign-in.
 - The MinIO Community Edition used for licence files is archived upstream. It is pinned and isolated for this demo; production should use a maintained private S3-compatible service.

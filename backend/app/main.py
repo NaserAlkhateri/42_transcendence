@@ -10,6 +10,7 @@ from app.api.v1.websocket import router as websocket_router
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.security import install_security
+from app.core.soft_errors import SoftErrors
 from app.services.realtime import realtime
 from app.services.vin_decode import VinDecoder
 
@@ -49,6 +50,8 @@ def create_app() -> FastAPI:
     app.state.vin_decoder = VinDecoder()
     install_error_handlers(app)
     install_security(app)
+    # Added last, so it wraps the security middlewares (their 413) and the exception handlers' answers.
+    app.add_middleware(SoftErrors)
     app.include_router(health.router)
     app.include_router(api_router, prefix=API_PREFIX)
     app.include_router(websocket_router)

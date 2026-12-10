@@ -248,7 +248,8 @@ describe('entity dashboard', () => {
   it('is linked from the navigation and /dashboard opens the user’s organisation', async () => {
     stubApi()
     open('/')
-    fireEvent.click(await screen.findByRole('link', { name: 'Dashboard' }))
+    // The sidebar's link (the home page also has a "Dashboard" shortcut card).
+    fireEvent.click(await within(await screen.findByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'Dashboard' }))
     await waitFor(() => expect(window.location.pathname).toBe('/organizations/org-falcon/dashboard'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Falcon Bay Auto Care' })).toBeInTheDocument()
   })

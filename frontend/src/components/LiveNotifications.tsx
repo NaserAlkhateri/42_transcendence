@@ -4,8 +4,9 @@ import { Link } from 'react-router-dom'
 import { errorMessage, http } from '../lib/api'
 import type { LiveEvent } from '../lib/liveSocket'
 import { useLiveEvents } from '../live/live-context'
-import { Button, FormAlert, Pagination } from './ui'
-import { formatDate, ltr, t } from '../i18n/core'
+import { Button, EmptyState, FormAlert, Icon, Pagination } from './ui'
+import { cx } from './ui/cx'
+import { formatDate, formatNumber, ltr, t } from '../i18n/core'
 import { useLanguage } from '../i18n/context'
 
 interface Notice {
@@ -44,6 +45,7 @@ export function LiveNotifications() {
   const panelId = useId()
   // Re-render on a language switch: the texts below are read through t().
   useLanguage()
+  const root = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [inbox, setInbox] = useState<Inbox>()
@@ -119,50 +121,99 @@ export function LiveNotifications() {
 
   function closePanel() { setOpen(false); toggle.current?.focus() }
 
-  return <div className="relative flex items-center gap-2" onKeyDown={(event) => {
+  // A press outside the bell and its panel closes the panel (focus stays where the user pressed).
+  useEffect(() => {
+    if (!open) return
+    function onPointerDown(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [open])
+
+  const unread = inbox?.unread_count ?? 0
+  const label = unread ? t('notice.buttonCount', { count: unread }) : t('notice.button')
+  // Phones: a full-width sheet under the top bar. From sm: a popover hanging from the bell's inline-end edge.
+  const overlay = 'fixed inset-x-3 top-16 z-40 rounded-card border border-ink-200 bg-white shadow-overlay sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2'
+
+  return <div ref={root} className="relative flex items-center" onKeyDown={(event) => {
     if (event.key === 'Escape' && open) closePanel()
   }}>
-    <Button ref={toggle} variant="ghost" size="sm" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => {
-      if (!open) { setIncoming(undefined); void refresh() }
-      setOpen((value) => !value)
-    }}>{inbox?.unread_count ? t('notice.buttonCount', { count: inbox.unread_count }) : t('notice.button')}</Button>
+    <Button ref={toggle} variant="ghost" aria-label={label} title={label} aria-expanded={open} aria-controls={open ? panelId : undefined}
+      className={cx('relative h-10 w-10 !px-0', open && 'bg-ink-100')} onClick={() => {
+        if (!open) { setIncoming(undefined); void refresh() }
+        setOpen((value) => !value)
+      }}>
+      {/* The count hangs off the bell's top corner (inline end), clear of the bell itself. */}
+      <span className="relative inline-flex">
+        <Icon name="bell" size={20} />
+        {unread ? (
+          <span aria-hidden="true" className="absolute -top-2 -end-3 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-danger-600 px-1 text-[0.6875rem] font-bold leading-none text-white tabular-nums ring-2 ring-white">
+            {unread > 99 ? '99+' : formatNumber(unread)}
+          </span>
+        ) : null}
+      </span>
+    </Button>
     {!open && incoming ? (
-      <div className="absolute end-0 top-full z-20 mt-2 w-56 max-w-[68vw] rounded-card border border-brand-300 bg-white p-3 shadow-overlay">
-        <p role="status">{description(incoming)}</p>
-        {incoming.vin ? <Link className="text-brand-800 underline" to={`/vehicles/${incoming.vin}`} onClick={() => setIncoming(undefined)}>{t('notice.viewTimeline')}</Link> : null}
-        <Button variant="ghost" size="sm" onClick={() => setIncoming(undefined)}>{t('notice.dismiss')}</Button>
+      <div className={cx(overlay, 'p-4 sm:w-80')}>
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <Icon name="bell" size={16} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p role="status" className="text-sm font-semibold text-ink-900">{description(incoming)}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {incoming.vin ? <Link className="text-sm font-semibold text-brand-700 hover:underline" to={`/vehicles/${incoming.vin}`} onClick={() => setIncoming(undefined)}>{t('notice.viewTimeline')}</Link> : null}
+              <Button variant="ghost" size="sm" className="-ms-2" onClick={() => setIncoming(undefined)}>{t('notice.dismiss')}</Button>
+            </div>
+          </div>
+        </div>
       </div>
     ) : null}
     {open ? (
-      <section id={panelId} aria-label={t('notice.button')} className="absolute end-0 top-full z-20 mt-2 w-80 max-w-[70vw] rounded-card border border-ink-200 bg-white p-3 shadow-overlay">
-        <div className="mb-2 flex flex-wrap items-center gap-1">
-          <Button size="sm" variant="ghost" aria-pressed={!view.unread} onClick={() => choose({ unread: false, page: 1 })}>{t('notice.all')}</Button>
-          <Button size="sm" variant="ghost" aria-pressed={view.unread} onClick={() => choose({ unread: true, page: 1 })}>{t('notice.unread')}</Button>
-          <Button size="sm" variant="ghost" disabled={busy || !inbox?.unread_count}
+      <section id={panelId} aria-label={t('notice.button')} className={cx(overlay, 'flex max-h-[calc(100dvh-5rem)] flex-col sm:max-h-[min(36rem,calc(100dvh-6rem))] sm:w-96')}>
+        <div className="flex items-center justify-between gap-3 border-b border-ink-100 px-4 py-3">
+          <p className="font-semibold text-ink-900">{t('notice.button')}</p>
+          <Button size="sm" variant="ghost" className="-me-2" disabled={busy || !inbox?.unread_count}
             onClick={() => void mutate(() => http.post('/notifications/read-all'))}>{t('notice.markAll')}</Button>
         </div>
-        <FormAlert message={issue} />
-        {loadingPage || !inbox ? !issue && <p role="status">{t('notice.loading')}</p> : inbox.items.length === 0 ? (
-          <p>{view.unread ? t('notice.noneUnread') : t('notice.none')}</p>
+        <div className="px-4 pt-3">
+          <div className="inline-flex rounded-control bg-ink-100 p-0.5">
+            {([[false, t('notice.all')], [true, t('notice.unread')]] as const).map(([onlyUnread, text]) => (
+              <button key={String(onlyUnread)} type="button" aria-pressed={view.unread === onlyUnread}
+                onClick={() => choose({ unread: onlyUnread, page: 1 })}
+                className={cx('h-8 rounded-[0.375rem] px-3 text-sm font-semibold transition-colors',
+                  view.unread === onlyUnread ? 'bg-white text-ink-900 shadow-card' : 'text-ink-600 hover:text-ink-900')}>
+                {text}
+              </button>
+            ))}
+          </div>
+        </div>
+        {issue ? <div className="px-4 pt-3"><FormAlert message={issue} /></div> : null}
+        {loadingPage || !inbox ? !issue && <p role="status" className="px-4 py-8 text-center text-sm text-ink-600">{t('notice.loading')}</p> : inbox.items.length === 0 ? (
+          <EmptyState icon="inbox" headingLevel="none" title={view.unread ? t('notice.noneUnread') : t('notice.none')} />
         ) : (
-          <ul className="max-h-72 divide-y divide-ink-200 overflow-y-auto">
-            {inbox.items.map((notice) => <li key={notice.id} className="py-2">
-              <p className={notice.read_at ? '' : 'font-semibold'}>{description(notice)}</p>
-              <p className="text-xs text-ink-600"><time dateTime={notice.created_at}>{formatDate(notice.created_at, 'notice')}</time>
-                {notice.read_at === null ? t('notice.unreadSuffix') : ''}</p>
-              <div className="flex flex-wrap items-center gap-1">
-                {notice.vin ? <Link to={`/vehicles/${notice.vin}${notice.record_id ? `#record-${notice.record_id}` : ''}`}
-                  className="text-sm text-brand-800 underline" onClick={closePanel}>{t('notice.viewTimeline')}</Link> : null}
-                <Button variant="ghost" size="sm" disabled={busy} onClick={() => void mutate(() =>
-                  http.patch(`/notifications/${notice.id}`, { read: notice.read_at === null }))}>
-                  {notice.read_at === null ? t('notice.markRead') : t('notice.markUnread')}
-                </Button>
+          <ul className="mt-2 min-h-0 flex-1 divide-y divide-ink-100 overflow-y-auto overscroll-contain px-4">
+            {inbox.items.map((notice) => <li key={notice.id} className="flex gap-3 py-3">
+              <span aria-hidden="true" className={cx('mt-2 size-2 shrink-0 rounded-full', notice.read_at === null ? 'bg-brand-600' : 'bg-ink-200')} />
+              <div className="min-w-0 flex-1">
+                <p className={cx('text-sm', notice.read_at ? 'text-ink-700' : 'font-semibold text-ink-900')}>{description(notice)}</p>
+                <p className="mt-0.5 text-xs text-ink-600"><time dateTime={notice.created_at}>{formatDate(notice.created_at, 'notice')}</time>
+                  {notice.read_at === null ? t('notice.unreadSuffix') : ''}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3">
+                  {notice.vin ? <Link to={`/vehicles/${notice.vin}${notice.record_id ? `#record-${notice.record_id}` : ''}`}
+                    className="text-sm font-semibold text-brand-700 hover:underline" onClick={closePanel}>{t('notice.viewTimeline')}</Link> : null}
+                  <Button variant="ghost" size="sm" className={notice.vin ? '' : '-ms-3'} disabled={busy} onClick={() => void mutate(() =>
+                    http.patch(`/notifications/${notice.id}`, { read: notice.read_at === null }))}>
+                    {notice.read_at === null ? t('notice.markRead') : t('notice.markUnread')}
+                  </Button>
+                </div>
               </div>
             </li>)}
           </ul>
         )}
-        {inbox && inbox.total > PAGE_SIZE ? <Pagination total={inbox.total} pageSize={PAGE_SIZE} page={view.page}
-          onPageChange={(page) => choose({ ...view, page })} /> : null}
+        {inbox && inbox.total > PAGE_SIZE ? <div className="border-t border-ink-100 px-4 py-3"><Pagination total={inbox.total} pageSize={PAGE_SIZE} page={view.page}
+          onPageChange={(page) => choose({ ...view, page })} /></div> : null}
       </section>
     ) : null}
   </div>

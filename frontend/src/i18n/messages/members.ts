@@ -63,6 +63,15 @@ export const membersEn = {
   "members.workEmail": "Work email",
   "members.newRole": "Role of the new account",
   "members.create": "Create account",
+  "docs.choose": "Choose files",
+  "docs.drop": "or drop them here",
+  "docs.sizeKb": "{size} KB",
+  "docs.sizeMb": "{size} MB",
+  "docs.uploaded": "Uploaded {date}",
+  "docs.description": "Copies of your trade licence, for the platform admin’s review.",
+  "members.description": "People who can add service records for this organisation.",
+  "members.addHint": "For someone who already has a Sijil account.",
+  "members.createHint": "For staff without an account. You get a temporary password to hand over.",
 } as const
 
 export const membersAr: Translation<typeof membersEn> = {
@@ -127,4 +136,13 @@ export const membersAr: Translation<typeof membersEn> = {
   "members.workEmail": "بريد العمل الإلكتروني",
   "members.newRole": "دور الحساب الجديد",
   "members.create": "إنشاء الحساب",
+  "docs.choose": "اختر الملفات",
+  "docs.drop": "أو أفلتها هنا",
+  "docs.sizeKb": "{size} كيلوبايت",
+  "docs.sizeMb": "{size} ميغابايت",
+  "docs.uploaded": "رُفع في {date}",
+  "docs.description": "نسخ من رخصتك التجارية ليراجعها مسؤول المنصة.",
+  "members.description": "الأشخاص الذين يمكنهم إضافة سجلات الخدمة لهذه المنشأة.",
+  "members.addHint": "لشخص لديه حساب في سجل بالفعل.",
+  "members.createHint": "لموظف ليس لديه حساب. ستحصل على كلمة مرور مؤقتة لتسلّمها له.",
 }

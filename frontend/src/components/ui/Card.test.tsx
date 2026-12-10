@@ -12,3 +12,11 @@ it('labels repeated and Arabic titles with unique ids', () => {
  for (const id of ids) expect(document.getElementById(id!)).not.toBeNull()
  expect(screen.getByRole('region', {name: 'تفاصيل'})).toHaveTextContent('Three')
 })
+it('is flat, and shows an optional description under the title with actions at the end', () => {
+ render(<Card title="Members" description="People who can add records." actions={<button>Add member</button>}>Body</Card>)
+ const card = screen.getByRole('region', {name: 'Members'})
+ expect(card).toHaveClass('border-ink-200')
+ expect(card).not.toHaveClass('shadow-card')
+ expect(screen.getByText('People who can add records.')).toHaveClass('text-ink-600')
+ expect(screen.getByRole('button', {name: 'Add member'})).toBeInTheDocument()
+})

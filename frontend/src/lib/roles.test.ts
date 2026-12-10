@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { EffectiveRole, User } from '../auth/auth-context'
-import { hasRole, navItemsFor } from './roles'
+import { hasRole, isNavItemActive, navGroupsFor, navItemsFor } from './roles'
 
 function user(effective_role: EffectiveRole, must_change_password = false): User {
   return {
@@ -132,5 +132,67 @@ describe('watchlist in the navigation', () => {
       expect(navItemsFor(user(role))).toContainEqual({ to: '/watchlist', label: 'Watchlist' })
     }
     expect(navItemsFor(user('consumer', true)).map((item) => item.to)).not.toContain('/watchlist')
+  })
+})
+
+describe('navGroupsFor (the sidebar)', () => {
+  const flat = (u: User) => navGroupsFor(u).flatMap((group) => group.items)
+  const member = (role: 'entity_admin' | 'entity_staff'): User => ({
+    ...user(role),
+    memberships: [{
+      id: 'm1', organization_id: 'org-1', organization_name: 'Falcon Bay Auto Care', organization_status: 'approved',
+      role, status: 'active',
+    }],
+  })
+
+  it('offers exactly the navItemsFor destinations plus "Look up a vehicle", for every role', () => {
+    for (const u of [user('consumer'), user('platform_admin'), member('entity_admin'), member('entity_staff'),
+      user('consumer', true), user('platform_admin', true)]) {
+      const sidebar = flat(u).map(({ to, label }) => ({ to, label })).filter((item) => item.to !== '/')
+      expect(sidebar).toHaveLength(navItemsFor(u).length)
+      expect(sidebar).toEqual(expect.arrayContaining(navItemsFor(u)))
+    }
+    expect(navGroupsFor(null)).toEqual([])
+    expect(navGroupsFor(undefined)).toEqual([])
+  })
+
+  it('groups items under labels, with an icon each, and leaves out empty groups', () => {
+    const ids = (u: User) => navGroupsFor(u).map((group) => group.id)
+    expect(ids(user('consumer'))).toEqual(['vehicles', 'business', 'account'])
+    expect(ids(member('entity_staff'))).toEqual(['vehicles', 'records', 'business', 'account'])
+    expect(ids(user('platform_admin'))).toEqual(['vehicles', 'admin', 'account'])
+    expect(navGroupsFor(user('consumer')).map((group) => group.label)).toEqual(['Vehicles', 'Your business', 'Account'])
+    for (const item of flat(user('platform_admin'))) expect(item.icon).toBeTruthy()
+    expect(flat(user('consumer'))[0]).toMatchObject({ to: '/', label: 'Look up a vehicle', icon: 'search' })
+  })
+
+  it('shows only Profile while a temporary password is pending', () => {
+    expect(navGroupsFor(user('platform_admin', true))).toEqual([
+      { id: 'account', label: 'Account', items: [{ to: '/profile', label: 'Profile', icon: 'user' }] },
+    ])
+  })
+})
+
+describe('isNavItemActive', () => {
+  const find = (u: User, to: string) => navGroupsFor(u).flatMap((group) => group.items).find((item) => item.to === to)!
+  const staff: User = { ...user('entity_staff'), memberships: [{ id: 'm1', organization_id: 'org-1', organization_name: 'Falcon',
+    organization_status: 'approved', role: 'entity_staff', status: 'active' }] }
+
+  it('matches the exact page, so a parent path does not light up on its children', () => {
+    expect(isNavItemActive(find(staff, '/workshop/records'), '/workshop/records')).toBe(true)
+    expect(isNavItemActive(find(staff, '/workshop/records'), '/workshop/records/new')).toBe(false)
+    expect(isNavItemActive(find(staff, '/workshop/records/new'), '/workshop/records/new')).toBe(true)
+    expect(isNavItemActive(find(staff, '/profile'), '/profile/')).toBe(true)
+  })
+
+  it('keeps an item lit on the pages it leads to', () => {
+    expect(isNavItemActive(find(staff, '/dashboard'), '/organizations/org-1/dashboard')).toBe(true)
+    expect(isNavItemActive(find(staff, '/organizations/org-1'), '/organizations/org-1')).toBe(true)
+    expect(isNavItemActive(find(staff, '/organizations/org-1'), '/organizations/org-1/dashboard')).toBe(false)
+    expect(isNavItemActive(find(staff, '/'), '/vehicles/JTMHX01J5M4012345')).toBe(true)
+    expect(isNavItemActive(find(staff, '/'), '/watchlist')).toBe(false)
+    const admin = user('platform_admin')
+    expect(isNavItemActive(find(admin, '/admin/organizations'), '/organizations/org-9')).toBe(true)
+    expect(isNavItemActive(find(admin, '/admin/organizations'), '/organizations/register')).toBe(false)
   })
 })

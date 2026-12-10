@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 
-import { useAuth, type User } from '../../auth/auth-context'
+import { useAuth, type Membership, type User } from '../../auth/auth-context'
 import { EntityDocuments } from '../../components/LicenceDocuments'
 import { MembersPanel } from '../../components/MembersPanel'
 import { OrganizationFields } from '../../components/OrganizationFields'
-import { Alert, Badge, Button, Card, FormAlert, Spinner, useFocusFirstInvalid } from '../../components/ui'
+import {
+  Alert, Badge, Button, Card, FormAlert, Icon, PageHeader, Spinner, buttonClass, useFocusFirstInvalid, type IconName,
+} from '../../components/ui'
+import { cx } from '../../components/ui/cx'
 import { ApiError, errorMessage, http, serverFieldErrors } from '../../lib/api'
 import {
   KIND_LABELS,
@@ -19,6 +22,7 @@ import {
   validateOrganization,
   type Organization,
   type OrganizationField,
+  type OrganizationStatus,
 } from '../../lib/organizations'
 import { ROLE_LABELS } from '../../lib/roles'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
@@ -59,67 +63,176 @@ export function OrganizationPage() {
   }, [load])
 
   if (loadError) {
-    return <section className="mx-auto w-full max-w-2xl"><h1 className="mb-4">{t('org.title')}</h1><Alert variant="danger">{loadError}</Alert></section>
+    return (
+      <section className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+        <PageHeader title={t('org.title')} />
+        <Alert variant="danger">{loadError}</Alert>
+      </section>
+    )
   }
   if (!organization || !user) {
-    return <div className="flex justify-center text-ink-600"><Spinner label={t('org.loading')} /></div>
+    return <div className="flex justify-center py-16 text-ink-600"><Spinner size="lg" label={t('org.loading')} /></div>
   }
 
   const membership = user.memberships.find((m) => m.organization_id === organization.id && m.status === 'active')
   const isEntityAdmin = membership?.role === 'entity_admin'
+  const approved = organization.status === 'approved'
 
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1>{organization.name}</h1>
-        <Badge variant={STATUS_BADGE[organization.status]}>{STATUS_LABELS[organization.status]}</Badge>
-      </div>
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <PageHeader
+        title={organization.name}
+        meta={<Badge dot variant={STATUS_BADGE[organization.status]}>{STATUS_LABELS[organization.status]}</Badge>}
+        actions={approved && membership ? (
+          <Link to={`/organizations/${organization.id}/dashboard`} className={buttonClass({ variant: 'secondary' })}>
+            <Icon name="dashboard" size={18} />
+            {t('org.openDashboard')}
+          </Link>
+        ) : null}
+      />
 
-      <StatusNotice organization={organization} />
+      <StatusPanel organization={organization} />
       {state?.documentUploadIssue ? <Alert variant="warning">{state.documentUploadIssue}</Alert> : null}
 
-      <Card title={t('org.details')}>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-ink-500">{t('org.type')}</dt><dd>{KIND_LABELS[organization.kind]}</dd>
-          <dt className="text-ink-500">{t('org.tradeLicence')}</dt><dd className="font-mono"><LtrText>{organization.registration_number}</LtrText></dd>
-          <dt className="text-ink-500">{t('org.emirate')}</dt><dd>{organization.emirate ? emirateLabel(organization.emirate) : '—'}</dd>
-          <dt className="text-ink-500">{t('org.registered')}</dt><dd>{formatDay(organization.created_at)}</dd>
-          {organization.approved_at ? <><dt className="text-ink-500">{t('org.approved')}</dt><dd>{formatDay(organization.approved_at)}</dd></> : null}
-          {membership ? <><dt className="text-ink-500">{t('org.yourRole')}</dt><dd>{ROLE_LABELS[membership.role]}</dd></> : null}
-        </dl>
-      </Card>
-
       {isEntityAdmin ? (
-        <EditOrganization key={organization.updated_at} organization={organization} onSaved={setOrganization} />
-      ) : null}
-      {isEntityAdmin ? <EntityDocuments key={organization.id} id={organization.id} canRemove={organization.status !== 'approved'} /> : null}
+        // Entity admins: the forms in the main column, the summary of the record beside them (first for screen readers).
+        // Two columns only from xl: next to the sidebar a narrower screen leaves the forms too little room.
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1">
+            <DetailsCard organization={organization} membership={membership} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-6 xl:col-start-1 xl:row-start-1">
+            <EditOrganization key={organization.updated_at} organization={organization} onSaved={setOrganization} />
+            <EntityDocuments key={organization.id} id={organization.id} canRemove={!approved} />
+            {!approved ? <Alert variant="info">{t('org.addTeamLater')}</Alert> : null}
+          </div>
+        </div>
+      ) : (
+        <div className="w-full max-w-3xl">
+          <DetailsCard organization={organization} membership={membership} readOnly />
+        </div>
+      )}
 
-      {isEntityAdmin && organization.status === 'approved' ? <MembersPanel organizationId={organization.id} /> : null}
-      {isEntityAdmin && organization.status !== 'approved' ? (
-        <Alert variant="info">{t('org.addTeamLater')}</Alert>
-      ) : null}
+      {isEntityAdmin && approved ? <MembersPanel organizationId={organization.id} /> : null}
     </section>
   )
 }
 
-function StatusNotice({ organization }: { organization: Organization }) {
+/** Where the registration stands: the review notice (with the admin's reason after a rejection) and the three steps
+ *  from application to a working team. Approved organisations need no notice: the badge says it. */
+function StatusPanel({ organization }: { organization: Organization }) {
   const t = useT()
-  if (organization.status === 'pending') {
-    return (
-      <Alert variant="warning" title={t('org.awaiting')}>
-        {t('org.awaitingBody')}
-      </Alert>
-    )
+  if (organization.status === 'approved') return null
+  const rejected = organization.status === 'rejected'
+  return (
+    // Same announcement as the Alert it replaces: a rejection at once, the pending notice politely.
+    <div role={rejected ? 'alert' : 'status'}
+      className={cx('overflow-hidden rounded-card border', rejected ? 'border-danger-200 bg-danger-50' : 'border-warning-200 bg-warning-50')}>
+      <div className="p-5 sm:px-6">
+        <div className="flex items-start gap-4">
+          <span aria-hidden="true" className={cx('flex size-10 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-inset',
+            rejected ? 'text-danger-700 ring-danger-200' : 'text-warning-700 ring-warning-200')}>
+            <Icon name={rejected ? 'alert' : 'clock'} size={20} />
+          </span>
+          <div className="min-w-0 flex-1 pt-1.5">
+            <p className={cx('font-semibold leading-6', rejected ? 'text-danger-700' : 'text-warning-700')}>
+              {rejected ? t('org.rejected') : t('org.awaiting')}
+            </p>
+            {rejected ? null : <p className="mt-1 max-w-[72ch] text-sm text-ink-700">{t('org.awaitingBody')}</p>}
+          </div>
+        </div>
+        {rejected ? (
+          // Under the title column from sm; the full width on a phone, where the reason needs the room.
+          <div className="mt-3 sm:ms-14">
+            <figure className="rounded-control bg-white px-4 py-3 ring-1 ring-inset ring-danger-200">
+              <figcaption className="text-sm font-semibold text-ink-600">{t('org.reason')}</figcaption>
+              {/* The admin's own words, in whichever language they wrote: the paragraph takes its direction from them. */}
+              <blockquote className="mt-1 text-ink-900"><p dir="auto" className="text-start">{organization.rejection_reason}</p></blockquote>
+            </figure>
+            <p className="mt-3 text-sm text-ink-700">{t('org.rejectedBody')}</p>
+          </div>
+        ) : null}
+      </div>
+      <div className={cx('border-t bg-white/70 px-5 py-4 sm:px-6', rejected ? 'border-danger-200' : 'border-warning-200')}>
+        <RegistrationSteps status={organization.status} />
+      </div>
+    </div>
+  )
+}
+
+type StepState = 'done' | 'current' | 'failed' | 'upcoming'
+
+const MARKERS: Record<StepState, string> = {
+  done: 'bg-brand-600 text-white',
+  current: 'bg-white text-warning-700 ring-2 ring-inset ring-warning-700',
+  failed: 'bg-danger-600 text-white',
+  upcoming: 'bg-white text-ink-600 ring-1 ring-inset ring-ink-400',
+}
+
+/** Application sent, licence check, team can add records: a real sequence, so the markers carry state and numbers. */
+function RegistrationSteps({ status }: { status: OrganizationStatus }) {
+  const t = useT()
+  const steps: { label: string; state: StepState }[] = [
+    { label: t('org.step1'), state: 'done' },
+    { label: t('org.step2'), state: status === 'rejected' ? 'failed' : status === 'approved' ? 'done' : 'current' },
+    { label: t('org.step3'), state: status === 'approved' ? 'done' : 'upcoming' },
+  ]
+  const stateText: Record<StepState, string> = {
+    done: t('org.stepDone'), current: t('org.stepCurrent'), failed: t('org.stepFailed'), upcoming: '',
   }
-  if (organization.status === 'rejected') {
-    return (
-      <Alert variant="danger" title={t('org.rejected')}>
-        <p>{organization.rejection_reason}</p>
-        <p className="mt-1">{t('org.rejectedBody')}</p>
-      </Alert>
-    )
-  }
-  return null
+  return (
+    <ol aria-label={t('org.progress')} className="grid grid-cols-3 gap-2">
+      {steps.map((step, index) => (
+        <li key={step.label} aria-current={step.state === 'current' ? 'step' : undefined} className="relative flex flex-col items-start gap-2">
+          {index < steps.length - 1 ? (
+            <span aria-hidden="true" className={cx('absolute start-9 end-0 top-3 h-0.5 rounded-full', step.state === 'done' ? 'bg-brand-600' : 'bg-ink-200')} />
+          ) : null}
+          <span aria-hidden="true" className={cx('flex size-6 items-center justify-center rounded-full text-xs font-bold tabular-nums', MARKERS[step.state])}>
+            {step.state === 'done' ? <Icon name="check" size={14} />
+              : step.state === 'failed' ? <Icon name="close" size={14} />
+                : step.state === 'current' ? <span className="size-2 rounded-full bg-current" />
+                  : index + 1}
+          </span>
+          <span className={cx('text-sm leading-5', step.state === 'upcoming' ? 'text-ink-600' : 'font-semibold text-ink-900')}>
+            {step.label}
+            {stateText[step.state] ? <span className="sr-only"> {stateText[step.state]}</span> : null}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** The organisation as recorded: each fact with its icon. In the side column it is one list; wider, two columns. */
+function DetailsCard({ organization, membership, readOnly = false }: { organization: Organization; membership?: Membership; readOnly?: boolean }) {
+  const t = useT()
+  return (
+    <Card title={t('org.details')} description={readOnly ? t('org.adminOnlyNote') : undefined} className="@container">
+      {/* One list in the side column; two columns once the card is wider (a phone already is), three when roomy. */}
+      <dl className="grid gap-x-6 gap-y-4 @[18.5rem]:grid-cols-2 @2xl:grid-cols-3">
+        <Detail icon="building" label={t('org.type')}>{KIND_LABELS[organization.kind]}</Detail>
+        <Detail icon="idCard" label={t('org.tradeLicence')}>
+          <LtrText className="rounded-plate bg-ink-100 px-1.5 py-0.5 font-mono text-sm">{organization.registration_number}</LtrText>
+        </Detail>
+        <Detail icon="mapPin" label={t('org.emirate')}>{organization.emirate ? emirateLabel(organization.emirate) : '—'}</Detail>
+        <Detail icon="calendar" label={t('org.registered')}>{formatDay(organization.created_at)}</Detail>
+        {organization.approved_at ? <Detail icon="check" label={t('org.approved')}>{formatDay(organization.approved_at)}</Detail> : null}
+        {membership ? <Detail icon="user" label={t('org.yourRole')}>{ROLE_LABELS[membership.role]}</Detail> : null}
+      </dl>
+    </Card>
+  )
+}
+
+function Detail({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="flex items-center gap-2 text-sm text-ink-600">
+        <Icon name={icon} size={16} className="shrink-0 text-ink-500" />
+        {label}
+      </dt>
+      <dd className="ps-6 font-medium text-ink-900">{children}</dd>
+    </div>
+  )
 }
 
 function EditOrganization({ organization, onSaved }: { organization: Organization; onSaved: (o: Organization) => void }) {
@@ -162,12 +275,17 @@ function EditOrganization({ organization, onSaved }: { organization: Organizatio
 
   return (
     <Card title={isRejected ? t('org.fixTitle') : t('org.editTitle')}>
-      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      {/* The fields pair up when the card (not the window) is wide enough for two readable inputs. */}
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="@container flex flex-col gap-5">
         <FormAlert message={alert} />
-        <OrganizationFields form={form} errors={errors} onChange={setForm}
-          licenceLocked={organization.status === 'approved'} />
+        <div className="grid gap-x-4 gap-y-5 @[32rem]:grid-cols-2">
+          <OrganizationFields form={form} errors={errors} onChange={setForm}
+            licenceLocked={organization.status === 'approved'} />
+        </div>
         {status ? <Alert variant="success">{status}</Alert> : null}
-        <Button type="submit" loading={busy}>{isRejected ? t('org.saveResubmit') : t('org.saveChanges')}</Button>
+        <div className="flex justify-end border-t border-ink-100 pt-5">
+          <Button type="submit" loading={busy} className="max-sm:w-full">{isRejected ? t('org.saveResubmit') : t('org.saveChanges')}</Button>
+        </div>
       </form>
     </Card>
   )

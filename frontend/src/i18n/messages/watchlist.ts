@@ -3,9 +3,11 @@ import type { Translation } from '../types'
 
 export const watchlistEn = {
   "watchlist.title": "Watchlist",
-  "watchlist.intro": "The VINs (chassis numbers) you follow. When an approved workshop or dealership records a service on one of them, you get an alert in Notifications. You can watch a VIN that has no history yet.",
+  "watchlist.description": "The VINs you follow, with an alert when a new service is recorded.",
   "watchlist.watchedOn": "Watching {vin}. Alerts are on.",
   "watchlist.caption": "Watched VINs, most recently added first",
+  "watchlist.listTitle": "Watched VINs",
+  "watchlist.count": { one: "{count} vehicle", other: "{count} vehicles" },
   "watchlist.empty": "You are not watching any VINs yet.",
   "watchlist.loadFailed": "Your watchlist could not be loaded.",
   "watchlist.loading": "Loading your watchlist…",
@@ -15,6 +17,7 @@ export const watchlistEn = {
   "watchlist.new": "{count} new",
   "watchlist.latest": "Latest service",
   "watchlist.noHistory": "No history yet",
+  "watchlist.undecoded": "No vehicle details yet",
   "watchlist.since": "Watching since",
   "watchlist.alerts": "Alerts",
   "watchlist.on": "On",
@@ -27,14 +30,17 @@ export const watchlistEn = {
   "watchlist.unwatch": "Unwatch",
   "watchlist.tip": "Enter a VIN above, or look one up from the home page and choose “Watch this VIN”.",
   "watchlist.formLabel": "Watch a VIN",
+  "watchlist.formHelp": "Add a car you own or are thinking of buying, even one with no history yet. Alerts are on from the start, and you can switch them off for each VIN below.",
   "watchlist.watch": "Watch",
 } as const
 
 export const watchlistAr: Translation<typeof watchlistEn> = {
   "watchlist.title": "قائمة المتابعة",
-  "watchlist.intro": "أرقام الشاصي التي تتابعها. عندما تسجّل ورشة أو وكالة معتمدة خدمة على أحدها، يصلك تنبيه في الإشعارات. ويمكنك متابعة رقم شاصي ليس له سجل بعد.",
+  "watchlist.description": "أرقام الشاصي التي تتابعها، مع تنبيه عند تسجيل خدمة جديدة.",
   "watchlist.watchedOn": "تتم الآن متابعة {vin}. التنبيهات مفعّلة.",
   "watchlist.caption": "أرقام الشاصي المتابَعة، الأحدث إضافة أولًا",
+  "watchlist.listTitle": "أرقام الشاصي المتابَعة",
+  "watchlist.count": { zero: "لا توجد مركبات", one: "مركبة واحدة", two: "مركبتان", few: "{count} مركبات", many: "{count} مركبة", other: "{count} مركبة" },
   "watchlist.empty": "لا تتابع أي رقم شاصي بعد.",
   "watchlist.loadFailed": "تعذّر تحميل قائمة المتابعة.",
   "watchlist.loading": "جارٍ تحميل قائمة المتابعة…",
@@ -44,6 +50,7 @@ export const watchlistAr: Translation<typeof watchlistEn> = {
   "watchlist.new": "جديدة: {count}",
   "watchlist.latest": "آخر خدمة",
   "watchlist.noHistory": "لا يوجد سجل بعد",
+  "watchlist.undecoded": "لا توجد بيانات للمركبة بعد",
   "watchlist.since": "متابَع منذ",
   "watchlist.alerts": "التنبيهات",
   "watchlist.on": "مفعّلة",
@@ -56,5 +63,6 @@ export const watchlistAr: Translation<typeof watchlistEn> = {
   "watchlist.unwatch": "إلغاء المتابعة",
   "watchlist.tip": "أدخل رقم شاصي أعلاه، أو ابحث عنه من الصفحة الرئيسية واختر «متابعة رقم الشاصي هذا».",
   "watchlist.formLabel": "متابعة رقم شاصي",
+  "watchlist.formHelp": "أضف مركبة تملكها أو تفكّر في شرائها، حتى لو لم يكن لها سجل بعد. تكون التنبيهات مفعّلة من البداية، ويمكنك إيقافها لكل رقم شاصي في القائمة أدناه.",
   "watchlist.watch": "متابعة",
 }

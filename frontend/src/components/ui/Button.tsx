@@ -37,10 +37,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   )
 })
 
-/** Square button holding only an icon; `label` is required for screen readers. */
-export function IconButton({ icon, label, variant = 'ghost', size = 'md', className, ...rest }: Omit<ButtonProps, 'children' | 'icon'> & { icon: IconName; label: string }) {
+export type IconButtonProps = Omit<ButtonProps, 'children' | 'icon'> & { icon: IconName; label: string }
+
+/** Square button holding only an icon; `label` is required for screen readers (and shown as a tooltip). */
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  { icon, label, variant = 'ghost', size = 'md', className, ...rest },
+  ref,
+) {
   const square = { sm: 'h-8 w-8', md: 'h-10 w-10', lg: 'h-12 w-12' }[size]
   return (
-    <Button aria-label={label} title={label} variant={variant} size={size} icon={icon} className={cx(square, '!px-0', className)} {...rest} />
+    <Button ref={ref} aria-label={label} title={label} variant={variant} size={size} icon={icon} className={cx(square, '!px-0', className)} {...rest} />
   )
-}
+})

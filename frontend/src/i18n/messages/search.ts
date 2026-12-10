@@ -69,6 +69,13 @@ export const searchEn = {
   "search.exportSelected": "Export selected ({count})",
   "search.clearSelection": "Clear selection",
   "search.exportFailed": "The export could not be completed",
+  "search.moreFilters": "More filters",
+  "search.activeFilters": { one: "{count} active", other: "{count} active" },
+  "search.dateHint": "Use the calendar, or type dd (day), mm (month) and yyyy (year).",
+  "search.sortBy": "Sort by",
+  "search.sortOrder": "Order",
+  "search.ascending": "Ascending",
+  "search.descending": "Descending",
 } as const
 
 export const searchAr: Translation<typeof searchEn> = {
@@ -139,4 +146,11 @@ export const searchAr: Translation<typeof searchEn> = {
   "search.exportSelected": "تصدير المحدد ({count})",
   "search.clearSelection": "مسح التحديد",
   "search.exportFailed": "تعذّر إكمال التصدير",
+  "search.moreFilters": "عوامل تصفية إضافية",
+  "search.activeFilters": { zero: "لا شيء مفعّل", one: "واحد مفعّل", two: "اثنان مفعّلان", few: "{count} مفعّلة", many: "{count} مفعّلًا", other: "{count} مفعّل" },
+  "search.dateHint": "استخدم التقويم، أو اكتب: dd لليوم، mm للشهر، yyyy للسنة.",
+  "search.sortBy": "ترتيب حسب",
+  "search.sortOrder": "الاتجاه",
+  "search.ascending": "تصاعدي",
+  "search.descending": "تنازلي",
 }

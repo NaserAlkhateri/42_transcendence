@@ -1,4 +1,4 @@
-// Public vehicle timeline (/vehicles/:vin).
+// Public vehicle timeline (/vehicles/:vin) and the legal pages around the documents in pages/legal.
 import type { Translation } from '../types'
 
 export const timelineEn = {
@@ -41,7 +41,25 @@ export const timelineEn = {
   "timeline.correctsAfter": " below.",
   "timeline.correctsHidden": "Corrects an earlier record that the current filters hide.",
   "timeline.reason": " Reason: {reason}.",
+  "timeline.lookupIntro": "Enter the 17-character VIN (chassis number) from the Mulkiya to see the car's service history.",
+  "timeline.invalidTitle": "This is not a valid VIN",
+  "timeline.lookupAnother": "Look up another vehicle",
+  "timeline.latest": "Latest reading",
+  "timeline.latestOn": "Recorded on {date}",
+  "timeline.latestFlagged": "Lower than an earlier reading",
+  "timeline.statRecords": "Service records",
+  "timeline.statFlags": "Mileage warnings",
+  "timeline.statCorrections": "Corrections",
+  "timeline.noMatchBody": "Try another category or date range, or clear the filters to see the full history.",
+  "timeline.replacedNote": "Replaced by the correction above. It stays here as it was recorded.",
   "list.separator": ", ",
+  // Legal pages (/privacy, /terms): the page around the bilingual documents in pages/legal.
+  "legal.updated": "Last updated: {date}",
+  "legal.contents": "Contents",
+  // Each language's own invitation to read in it: the button shows the message of the language it switches to.
+  "legal.readIn": "Read in English",
+  "legal.readTerms": "Read the Terms of Service",
+  "legal.readPrivacy": "Read the Privacy Policy",
 } as const
 
 export const timelineAr: Translation<typeof timelineEn> = {
@@ -84,5 +102,21 @@ export const timelineAr: Translation<typeof timelineEn> = {
   "timeline.correctsAfter": " أدناه.",
   "timeline.correctsHidden": "يصحّح سجلًا سابقًا تخفيه عوامل التصفية الحالية.",
   "timeline.reason": " السبب: {reason}.",
+  "timeline.lookupIntro": "أدخل رقم الشاصي المكوّن من 17 خانة كما يظهر في الملكية لعرض سجل خدمة المركبة.",
+  "timeline.invalidTitle": "هذا ليس رقم شاصي صالحًا",
+  "timeline.lookupAnother": "البحث عن مركبة أخرى",
+  "timeline.latest": "آخر قراءة للعداد",
+  "timeline.latestOn": "سُجّلت في {date}",
+  "timeline.latestFlagged": "أقل من قراءة سابقة",
+  "timeline.statRecords": "سجلات الخدمة",
+  "timeline.statFlags": "تنبيهات المسافة المقطوعة",
+  "timeline.statCorrections": "التصحيحات",
+  "timeline.noMatchBody": "جرّب فئة أو فترة زمنية أخرى، أو امسح عوامل التصفية لعرض السجل كاملًا.",
+  "timeline.replacedNote": "استُبدل هذا السجل بالتصحيح أعلاه، ويبقى ظاهرًا كما سُجّل.",
   "list.separator": "، ",
+  "legal.updated": "آخر تحديث: {date}",
+  "legal.contents": "المحتويات",
+  "legal.readIn": "اقرأ بالعربية",
+  "legal.readTerms": "اقرأ شروط الخدمة",
+  "legal.readPrivacy": "اقرأ سياسة الخصوصية",
 }

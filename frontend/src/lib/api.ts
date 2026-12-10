@@ -3,6 +3,9 @@
 // - Turns the backend's {"error": {code, message, details}} envelope into an ApiError.
 // - Network failures and timeouts also become ApiError (status 0) so callers handle one error type.
 // - A 401 on any call except the initial session probe notifies the auth layer (session expired).
+// - Asks for "soft" error statuses (X-Sijil-Soft-Errors): the API then answers an expected 4xx (wrong password,
+//   taken email, validation...) as 200 with the real status in X-Sijil-Status, so Chrome does not print a red
+//   "Failed to load resource" line for an answer the page handles. Everything here works on the real status.
 
 import { getLanguage, hasMessage, t } from '../i18n/core'
 
@@ -10,6 +13,8 @@ const API_PREFIX = '/api/v1'
 const CSRF_COOKIE = 'sijil_csrf'
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const DEFAULT_TIMEOUT_MS = 15_000
+const SOFT_ERRORS_HEADER = 'X-Sijil-Soft-Errors'
+const STATUS_HEADER = 'X-Sijil-Status'
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -85,6 +90,21 @@ export function errorMessage(error: unknown): string {
   return error.message
 }
 
+/** The status the API meant: X-Sijil-Status when it softened a 4xx into a 200, otherwise the HTTP status. */
+function realStatus(httpStatus: number, statusHeader: string | null): number {
+  if (statusHeader === null) return httpStatus
+  const status = Number(statusHeader)
+  return Number.isInteger(status) && status >= 100 && status <= 599 ? status : httpStatus
+}
+
+function statusOf(response: Response): number {
+  return realStatus(response.status, response.headers.get(STATUS_HEADER))
+}
+
+function isOk(status: number): boolean {
+  return status >= 200 && status < 400
+}
+
 function readCookie(name: string): string | undefined {
   if (typeof document === 'undefined') return undefined
   return document.cookie
@@ -97,8 +117,13 @@ function readCookie(name: string): string | undefined {
 async function csrfToken(signal: AbortSignal, fresh = false): Promise<string> {
   const existing = fresh ? undefined : readCookie(CSRF_COOKIE)
   if (existing) return existing
-  const response = await fetch(`${API_PREFIX}/auth/csrf`, { credentials: 'same-origin', signal })
-  if (!response.ok) throw new ApiError(response.status, 'csrf_unavailable', t('api.csrf'))
+  const response = await fetch(`${API_PREFIX}/auth/csrf`, {
+    headers: { [SOFT_ERRORS_HEADER]: '1' },
+    credentials: 'same-origin',
+    signal,
+  })
+  const status = statusOf(response)
+  if (!isOk(status)) throw new ApiError(status, 'csrf_unavailable', t('api.csrf'))
   const body = (await response.json()) as { csrf_token: string }
   return body.csrf_token
 }
@@ -126,12 +151,14 @@ export async function uploadWithProgress(path: string, file: File, onProgress: (
     request.setRequestHeader('Content-Type', file.type)
     request.setRequestHeader('X-File-Name', encodeURIComponent(file.name))
     request.setRequestHeader('X-CSRF-Token', token)
+    request.setRequestHeader(SOFT_ERRORS_HEADER, '1')
     request.onload = () => {
-      if (request.status === 201) resolve()
-      else if (request.status === 403 && !retried && errorCode(request.response) === 'csrf_failed') {
+      const status = realStatus(request.status, request.getResponseHeader(STATUS_HEADER))
+      if (status === 201) resolve()
+      else if (status === 403 && !retried && errorCode(request.response) === 'csrf_failed') {
         // The CSRF cookie expired or was cleared: send the file once more with a new token.
         uploadWithProgress(path, file, onProgress, true).then(resolve, reject)
-      } else reject(responseError(request.status, request.response))
+      } else reject(responseError(status, request.response))
     }
     request.onerror = () => reject(new ApiError(0, 'network_error', t('api.unreachable')))
     request.ontimeout = () => reject(new ApiError(0, 'timeout', t('api.uploadTimeout')))
@@ -166,20 +193,22 @@ function withTimeout(outer: AbortSignal | undefined, timeoutMs: number) {
  *  Failures throw ApiError exactly like `api`. */
 export async function apiResponse(path: string, options: ApiOptions = {}): Promise<Response> {
   const method = options.method ?? 'GET'
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', [SOFT_ERRORS_HEADER]: '1' }
   if (options.rawBody) headers['Content-Type'] = options.rawBody.contentType
   else if (options.body !== undefined) headers['Content-Type'] = 'application/json'
 
   let response = await send(path, method, headers, options, false)
-  if (!response.ok) {
+  let status = statusOf(response)
+  if (!isOk(status)) {
     let payload: unknown = await response.json().catch(() => null)
-    if (response.status === 403 && !SAFE_METHODS.has(method) && errorCode(payload) === 'csrf_failed') {
+    if (status === 403 && !SAFE_METHODS.has(method) && errorCode(payload) === 'csrf_failed') {
       // The CSRF cookie expired or was cleared (cookies deleted, another tab signed out): retry once with a new token.
       response = await send(path, method, headers, options, true)
-      if (response.ok) return response
+      status = statusOf(response)
+      if (isOk(status)) return response
       payload = await response.json().catch(() => null)
     }
-    throw responseError(response.status, payload, options.silent401)
+    throw responseError(status, payload, options.silent401)
   }
   return response
 }
