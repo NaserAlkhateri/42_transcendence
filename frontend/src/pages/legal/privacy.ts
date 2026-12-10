@@ -80,6 +80,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
         paragraphs: [
           'Sijil runs on its own servers with its own database and file storage. It loads no third-party scripts, fonts, analytics or advertising, and it sends no emails.',
           'When the internet is available, Sijil may send a VIN, and only the VIN, to the US National Highway Traffic Safety Administration’s public vPIC service to look up the car’s make, model and details. Nothing about you is sent with it. Sijil works without this service.',
+          'Sijil can reuse a successful vPIC lookup for up to 24 hours from a temporary server memory cache. The cache contains the VIN and decoded vehicle details and is cleared on restart.',
         ],
       },
       {
@@ -213,6 +214,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
         paragraphs: [
           'تعمل سجل على خوادمها الخاصة بقاعدة بياناتها ومساحة تخزين ملفاتها. لا تحمّل أي نصوص برمجية أو خطوط أو أدوات تحليل أو إعلانات من أطراف خارجية، ولا ترسل أي رسائل بريد إلكتروني.',
           'عند توفر الإنترنت، قد ترسل سجل رقم الشاصي، ورقم الشاصي فقط، إلى خدمة vPIC العامة التابعة للإدارة الوطنية الأمريكية لسلامة المرور على الطرق السريعة، لمعرفة الشركة المصنّعة والطراز وتفاصيل السيارة. ولا يُرسل معه أي شيء عنك. وتعمل سجل دون هذه الخدمة.',
+          'قد تعيد سجل استخدام نتيجة ناجحة من خدمة vPIC لمدة تصل إلى 24 ساعة من ذاكرة مؤقتة على الخادم. تحتوي هذه الذاكرة على رقم الشاصي وتفاصيل المركبة المستخرجة، وتُفرغ عند إعادة تشغيل الخادم.',
         ],
       },
       {

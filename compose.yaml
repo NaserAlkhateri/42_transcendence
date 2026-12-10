@@ -96,6 +96,7 @@ services:
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       MINIO_SECURE: 'false'
       REDIS_URL: redis://redis:6379/0
+      VPIC_ENABLED: ${VPIC_ENABLED:-true}
     networks: [proxy, data]
     depends_on:
       db:

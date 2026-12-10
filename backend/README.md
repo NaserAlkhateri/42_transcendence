@@ -350,6 +350,16 @@ The stored flag is a single boolean computed when the record was added. `flag_ty
 - **Consumer-safe:** no staff names, private notes or attachments (`tests/test_report_pdf.py` checks this).
 - The Arabic wording follows `doc/UAE_MARKET.md` and is reviewed by a native speaker during HA-03.
 
+## VIN decoding (VE-09)
+
+`GET /api/v1/vehicles/{vin}/timeline` returns a `decoded` object with the offline estimate even when `vehicle` is `null` and the records list is empty. The optional `GET /api/v1/vehicles/{vin}/decode` request returns the same shape and can add make, model and model year from NHTSA vPIC. Both routes use the existing VIN normalizer and error format. A VIN lookup does not create a vehicle or a record.
+
+`source` is `offline` or `vpic`. The offline lookup uses a limited table of manufacturer identifiers (WMI), and leaves exact model and year unset. `model_year_candidates` lists plausible years from the repeating tenth-character code. Check a vehicle's registration to confirm the year. The UI prefers information already stored with the vehicle and uses decoding to fill in missing details. Watch and PDF availability still depend on service history.
+
+Only the normalised VIN is sent to [NHTSA vPIC](https://vpic.nhtsa.dot.gov/api/). Invalid VINs return `422` before making a request. A timeout, unusable response or disabled integration leaves the offline result available. Successful responses are reused in a bounded per-process memory cache for up to 24 hours. Unsuccessful responses can be retried after one minute. The service limits concurrent requests and backs off when vPIC signals that it is busy. Set `VPIC_ENABLED=false` in `.env` (or `backend/.env` for direct runs) to keep all lookups offline.
+
+The year codes follow the [NHTSA VIN rule, Table VII](https://www.govinfo.gov/content/pkg/CFR-2025-title49-vol6/pdf/CFR-2025-title49-vol6-sec565-15.pdf).
+
 ## Tests
 
 Docker must be running: the suite starts a throwaway Postgres 16 container. To use an existing empty database instead, set `TEST_DATABASE_URL`.

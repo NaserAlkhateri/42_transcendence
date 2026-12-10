@@ -17,6 +17,7 @@ import {
   type TimelineFilters,
   type TimelineRecord,
   type VehicleTimeline,
+  type VinDecode,
 } from '../lib/timeline'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { parseVin } from '../lib/vin'
@@ -54,6 +55,7 @@ function Timeline({ vin }: { vin: string }) {
   const query = filtersToParams(filters).toString()
   const rangeError = filters.from && filters.to && filters.from > filters.to ? RANGE_ERROR : undefined
   const [state, setState] = useState<LoadState>()
+  const [enriched, setEnriched] = useState<VinDecode>()
   const revision = useTimelineRevision(vin)
   const liveStatus = useLiveStatus()
 
@@ -71,7 +73,29 @@ function Timeline({ vin }: { vin: string }) {
   }, [vin, query, rangeError, revision])
 
   const current = state?.query === query ? state : undefined
-  const data = current && 'data' in current ? current.data : undefined
+  const lastTimeline = state && 'data' in state ? state.data : undefined
+  const vehicle = lastTimeline?.vehicle
+  const canEnrich = Boolean(lastTimeline?.decoded && !(vehicle?.make && vehicle.model && vehicle.model_year))
+
+  useEffect(() => {
+    if (!canEnrich) return
+    const controller = new AbortController()
+    http.get<VinDecode>(`/vehicles/${vin}/decode`, { signal: controller.signal })
+      .then((details) => { if (!controller.signal.aborted) setEnriched(details) })
+      .catch(() => { /* История и локальная расшифровка уже доступны. */ })
+    return () => controller.abort()
+  }, [vin, canEnrich])
+
+  const decoded = enriched ?? lastTimeline?.decoded
+  const summary = {
+    vin,
+    make: vehicle?.make ?? decoded?.make ?? null,
+    model: vehicle?.model ?? decoded?.model ?? null,
+    model_year: vehicle?.model_year ?? decoded?.model_year ?? null,
+  }
+  const possibleYears = summary.model_year ? [] : decoded?.model_year_candidates ?? []
+  const usesDecodedDetails = (!vehicle?.make && decoded?.make) || (!vehicle?.model && decoded?.model) ||
+    (!vehicle?.model_year && decoded?.model_year) || possibleYears.length > 0
   useDocumentTitle(`VIN ${vin}`)
 
   function update(patch: Partial<TimelineFilters>) {
@@ -84,19 +108,28 @@ function Timeline({ vin }: { vin: string }) {
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1>{describeVehicle(data?.vehicle ?? null) ?? 'Vehicle history'}</h1>
+          <h1>{describeVehicle(summary) ?? 'Vehicle history'}</h1>
           <p className="text-ink-600">
-            VIN <span className="font-mono font-semibold text-ink-800">{vin}</span>
+            VIN (chassis number) <span dir="ltr" className="font-mono font-semibold text-ink-800">{vin}</span>
           </p>
+          {usesDecodedDetails ? (
+            <p className="text-sm text-ink-600">
+              {decoded?.source === 'vpic' ? 'Vehicle details from NHTSA vPIC' : 'Vehicle details estimated from the VIN'}
+            </p>
+          ) : null}
+          {possibleYears.length > 0 ? (
+            <p className="text-sm text-ink-600">
+              {possibleYears.length === 1 ? 'Possible model year: ' : 'Possible model years: '}{possibleYears.join(' or ')}
+            </p>
+          ) : null}
           {liveStatus === 'live' || liveStatus === 'reconnecting' ? (
             <p role="status" className="text-sm text-ink-600">{liveStatus === 'live' ? 'Live updates' : 'Reconnecting live updates…'}</p>
           ) : null}
         </div>
-        {data?.vehicle ? (
+        {vehicle ? (
           <div className="flex flex-wrap items-start gap-3">
-            {/* Watch works for any VIN, not only one without history (HA-04). */}
             <WatchVinButton vin={vin} />
-            {/* The report always covers the full history in English and Arabic, whatever filters are set here. */}
+            {/* Отчёт охватывает всю историю на английском и арабском, независимо от фильтров. */}
             <a href={`/api/v1/vehicles/${vin}/report.pdf`} download className={buttonClass({ variant: 'secondary' })}>
               <Icon name="document" className="me-2" />
               Download report (PDF)

@@ -71,6 +71,7 @@ The [app API reference](https://localhost/api/v1/docs) and [partner API referenc
 | Licence storage | MinIO keeps private licence bytes on a separate volume. PostgreSQL stores their metadata, and FastAPI authorizes each upload and download. |
 | Live updates | Redis pub/sub distributes WebSocket events across API processes. PostgreSQL stores records, notifications, and read state so clients can recover after reconnecting. |
 | Deployment | Docker Compose starts the whole application in one command. Caddy serves the SPA and proxies API and WebSocket traffic on one HTTPS origin. |
+| VIN decoding | A local manufacturer and model-year estimate works offline, with optional NHTSA vPIC enrichment for missing vehicle details. See the [VIN decoder API and configuration](backend/README.md#vin-decoding-ve-09). |
 
 ## Database Schema
 
@@ -143,6 +144,8 @@ Not claiming: three-language i18n (English + Arabic only), GDPR minor (its confi
 ### Module notes
 Each module owner adds how their module is built and how to demonstrate it. API details are in [`backend/README.md`](backend/README.md).
 
+**VIN decoding (VE-09, Veronika):** look up `5UXWX7C50BA123456` to see a BMW estimate even without service records. With the vPIC service reachable, the page adds the X3 model and model year 2011. Set `VPIC_ENABLED=false` and recreate the API container to demonstrate the offline result. [VIN decoder API and configuration](backend/README.md#vin-decoding-ve-09)
+
 **File upload and management (VE-03, Veronika):** register a demo business and select a fictional PDF, JPEG or PNG licence document. Use the registration form to preview the file and submit it with visible upload progress. On the organisation page its entity admin can upload, preview and download. Sign in as `admin@sijil.demo`, open the business in Administration → Organisations, and preview or remove the document. The organisation page shows **Document removed** after removal. PDF preview shows the first page. Download the document to review every page. The archived [MinIO Community Edition](https://github.com/minio/minio) is pinned for this demo and isolated from the host; use a maintained private S3-compatible service for production.
 
 **Notification centre (VE-05, Veronika):** open **Notifications** after the VE-04 demo and choose **Unread**, **Mark as read**, **Mark as unread** or **Mark all as read**. A second session for the same user updates without a refresh. To demonstrate creation, update and deletion outside the watchlist, add an existing account to an approved organisation, change its membership, and remove it. That account receives all three notices. See [the API guide](backend/README.md#notification-centre-ve-05) for event and recipient rules.
@@ -180,6 +183,8 @@ Each module owner adds how their module is built and how to demonstrate it. API 
 ## Resources and AI use
 
 For VE-06, AI assisted with documenting setup and integration, checking the ERD against the migrated database, and verifying the deployment steps.
+
+For VE-09, AI assisted with the offline decoder, optional vPIC integration, timeline details and tests.
 
 References: the official `ft_transcendence` subject v21.2; [FastAPI documentation](https://fastapi.tiangolo.com/); [SQLAlchemy](https://docs.sqlalchemy.org/); [Alembic](https://alembic.sqlalchemy.org/); [React](https://react.dev/); [Docker Compose](https://docs.docker.com/compose/); [Caddy](https://caddyserver.com/docs/); [NHTSA vPIC API](https://vpic.nhtsa.dot.gov/api/); ISO 3779 (VIN structure).
 

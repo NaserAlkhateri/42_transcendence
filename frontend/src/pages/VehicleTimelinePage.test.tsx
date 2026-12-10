@@ -75,13 +75,14 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-/** Signed-out visitor; every timeline request is recorded and answered by `timeline`. */
-function stubApi(timeline: (url: URL) => Response) {
+/** Гость. Запросы истории и обогащения можно отвечать независимо. */
+function stubApi(timeline: (url: URL) => Response, decode?: () => Response | Promise<Response>) {
   const calls: URL[] = []
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://localhost')
     if (url.pathname === '/api/v1/auth/session') return json({ user: null })
     if (url.pathname === '/api/v1/work-codes') return json(WORK_CODES)
+    if (url.pathname.endsWith('/decode') && decode) return decode()
     if (url.pathname.startsWith('/api/v1/vehicles/')) {
       calls.push(url)
       return timeline(url)
@@ -121,13 +122,14 @@ describe('vehicle timeline page', () => {
     expect(items[2]).toHaveTextContent('Oasis Line Motors')
   })
 
-  it('offers the full history as a bilingual PDF download', async () => {
+  it('keeps Watch next to the full history PDF when a timeline filter is active', async () => {
     stubApi(() => json(PATROL))
     open('/vehicles/JN8AY2NY4K9012345?category=repair')
 
     const link = await screen.findByRole('link', { name: /Download report \(PDF\)/ })
     expect(link).toHaveAttribute('href', '/api/v1/vehicles/JN8AY2NY4K9012345/report.pdf') // filters don't apply
     expect(link).toHaveAttribute('download')
+    expect(screen.getByRole('link', { name: 'Log in to watch this VIN' })).toHaveAttribute('href', '/login')
   })
 
   it('links a correction to the record it corrects and marks the original as corrected', async () => {
@@ -197,6 +199,39 @@ describe('vehicle timeline page', () => {
     expect(await screen.findByRole('heading', { name: 'No service history yet' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Log in to watch this VIN' })).toHaveAttribute('href', '/login')
     expect(screen.queryByRole('link', { name: /Download report/ })).toBeNull() // nothing to report yet
+  })
+
+  it('shows the local VIN estimate and Watch while vPIC is pending, then fills in the model', async () => {
+    const vin = '5UXWX7C50BA123456'
+    const offline = { vin, make: 'BMW', model: null, model_year: null, source: 'offline', model_year_candidates: [1981, 2011] }
+    let finish: (response: Response) => void = () => { throw new Error('Decode endpoint was not called') }
+    const pending = new Promise<Response>((resolve) => { finish = resolve })
+    const decode = vi.fn(() => pending)
+    stubApi(() => json({ vin, vehicle: null, records: [], decoded: offline }), decode)
+    open(`/vehicles/${vin}`)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'BMW' })).toBeInTheDocument()
+    expect(screen.getByText('Possible model years: 1981 or 2011')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log in to watch this VIN' })).toBeInTheDocument()
+    expect(decode).toHaveBeenCalledOnce()
+
+    finish(json({ ...offline, source: 'vpic', model: 'X3', model_year: 2011, model_year_candidates: [] }))
+    expect(await screen.findByRole('heading', { level: 1, name: '2011 BMW X3' })).toBeInTheDocument()
+    expect(screen.getByText('Vehicle details from NHTSA vPIC')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log in to watch this VIN' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Download report/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps the local result when enrichment fails', async () => {
+    const vin = 'JTMHX01J5M4012345'
+    const offline = { vin, make: 'Toyota', model: null, model_year: null, source: 'offline', model_year_candidates: [1991, 2021] }
+    const decode = vi.fn(() => json({ error: { code: 'internal_error', message: 'Unavailable' } }, 503))
+    stubApi(() => json({ vin, vehicle: null, records: [], decoded: offline }), decode)
+    open(`/vehicles/${vin}`)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Toyota' })).toBeInTheDocument()
+    expect(decode).toHaveBeenCalledOnce()
+    expect(screen.getByRole('heading', { name: 'No service history yet' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('tells filtered-out results apart from an empty history and clears the filters', async () => {

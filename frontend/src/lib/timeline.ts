@@ -11,6 +11,11 @@ export interface VehicleSummary {
   model_year: number | null
 }
 
+export interface VinDecode extends VehicleSummary {
+  source: 'offline' | 'vpic'
+  model_year_candidates: number[]
+}
+
 export interface TimelineRecord {
   id: string
   service_date: string
@@ -30,6 +35,7 @@ export interface VehicleTimeline {
   /** null: a valid VIN nobody has recorded yet (the page offers "Watch"). */
   vehicle: VehicleSummary | null
   records: TimelineRecord[]
+  decoded: VinDecode
 }
 
 export const CATEGORY_LABELS: Record<RecordCategory, string> = { maintenance: 'Maintenance', repair: 'Repair' }
