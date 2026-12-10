@@ -107,7 +107,7 @@ export function DocumentList({ documents, path, onRemoved }: {
           } catch (error) {
             // The audit and removal marker may have been saved even if storage was unavailable.
             const detail = await http.get<{ documents: LicenceDocument[] }>(path.replace(/\/documents$/, '')).catch(() => null)
-            const latest = detail?.documents.find((file) => file.id === confirming.id)
+            const latest = detail?.documents?.find((file) => file.id === confirming.id)
             if (latest) onRemoved(latest)
             throw error
           } finally {
@@ -120,7 +120,9 @@ export function DocumentList({ documents, path, onRemoved }: {
   </>
 }
 
-export function EntityDocuments({ id }: { id: string }) {
+/** The entity admin's licence files. They can remove a file while the business is pending or rejected; after
+ *  approval the files are the evidence for it, so only a platform admin can remove one (the API enforces this). */
+export function EntityDocuments({ id, canRemove }: { id: string; canRemove: boolean }) {
   const path = documentsPath(id)
   const t = useT()
   const [documents, setDocuments] = useState<LicenceDocument[]>([])
@@ -156,7 +158,10 @@ export function EntityDocuments({ id }: { id: string }) {
   }
 
   return <Card title={t('docs.title')}>
-    <DocumentList documents={documents} path={path} />
+    {canRemove ? null : <p className="mb-2 text-sm text-ink-600">{t('docs.lockedNote')}</p>}
+    <DocumentList documents={documents} path={path} onRemoved={canRemove
+      ? (removed) => setDocuments((current) => current.map((file) => file.id === removed.id ? removed : file))
+      : undefined} />
     <form className="mt-4 flex flex-col items-start gap-3" onSubmit={upload}>
       <FormAlert message={issue} />
       <DocumentPicker files={files} onChange={setFiles} disabled={busy} />

@@ -15,7 +15,7 @@ from app.auth.permissions import PlatformAdmin, require_org_role
 from app.core.document_limits import DOCUMENT_MAX_BYTES
 from app.core.errors import ApiError
 from app.db.session import get_db
-from app.models import MemberRole, Organization, OrganizationDocument, User
+from app.models import MemberRole, Organization, OrganizationDocument, OrganizationStatus, User
 from app.schemas.documents import DocumentOut
 from app.services.audit import record_audit
 from app.services.document_storage import get_document_storage
@@ -120,10 +120,33 @@ def admin_read_document(organization_id: uuid.UUID, document_id: uuid.UUID, _: P
     return download(find_document(db, organization_id, document_id))
 
 
+@router.delete("/{document_id}", response_model=DocumentOut)
+def remove_own_document(
+    organization_id: uuid.UUID, document_id: uuid.UUID, user: CurrentUser, db: DbSession,
+) -> OrganizationDocument:
+    """An entity admin removes a licence file they uploaded by mistake, while the organization is pending or
+    rejected. Once a platform admin approves it, the files are the evidence for that decision: only a platform
+    admin can remove them then."""
+    require_org_role(db, user, organization_id, ENTITY_ADMIN, allow_platform_admin=False)
+    # Lock the organization so an approval can't land between this check and the removal.
+    status_now = db.scalar(select(Organization.status).where(Organization.id == organization_id).with_for_update())
+    if status_now == OrganizationStatus.APPROVED:
+        raise ApiError(409, "documents_locked",
+                       "The licence documents of an approved organization can only be removed by a platform admin.")
+    return remove_document_for(db, user, organization_id, document_id)
+
+
 @admin_router.delete("/{document_id}", response_model=DocumentOut)
 def remove_document(
     organization_id: uuid.UUID, document_id: uuid.UUID, admin: PlatformAdmin, db: DbSession,
 ) -> OrganizationDocument:
+    return remove_document_for(db, admin, organization_id, document_id)
+
+
+def remove_document_for(
+    db: Session, actor: User, organization_id: uuid.UUID, document_id: uuid.UUID,
+) -> OrganizationDocument:
+    """Hide the document, audit the removal, then delete the bytes. Safe to repeat after a storage failure."""
     document = db.scalar(select(OrganizationDocument).where(
         OrganizationDocument.id == document_id, OrganizationDocument.organization_id == organization_id,
     ).with_for_update())
@@ -131,7 +154,7 @@ def remove_document(
         raise ApiError(404, "document_not_found", "Licence document not found.")
     if document.deleted_at is None:
         document.deleted_at = datetime.now(UTC)
-        record_audit(db, admin, "organization.document_removed", "organization_document", document.id,
+        record_audit(db, actor, "organization.document_removed", "organization_document", document.id,
                      {"organization_id": str(organization_id)})
         # Hide the document and persist the audit entry before attempting the physical purge.
         db.commit()
