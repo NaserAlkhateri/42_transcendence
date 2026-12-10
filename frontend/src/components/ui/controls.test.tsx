@@ -39,3 +39,17 @@ it('keeps the textarea character count visible next to a hint or an error', () =
   expect(screen.getByText('0/500')).toBeInTheDocument()
   expect(notes).toHaveAttribute('aria-describedby', 'notes-count')
 })
+it('draws the select chevron at the inline end and keeps it out of the accessibility tree', () => {
+  render(<Select id="emirate" label="Emirate" options={[{ value: 'Dubai', label: 'Dubai' }]} />)
+  const select = screen.getByLabelText('Emirate')
+  const chevron = select.parentElement?.querySelector('svg')
+  expect(chevron).toHaveAttribute('aria-hidden', 'true')
+  expect(chevron).toHaveClass('end-3', 'pointer-events-none')
+  expect(select).toHaveClass('appearance-none', 'pe-9')
+})
+it('shows an error with an icon, so it never depends on colour alone', () => {
+  render(<TextField id="vin" label="VIN" error="Enter a VIN." />)
+  const error = screen.getByText('Enter a VIN.')
+  expect(error.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  expect(screen.getByLabelText('VIN')).toHaveAccessibleDescription('Enter a VIN.')
+})

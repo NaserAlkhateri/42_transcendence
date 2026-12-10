@@ -1,7 +1,9 @@
 import { cx } from '../components/ui/cx'
+import { Icon } from '../components/ui/Icon'
 import { useLanguage, useT } from './context'
 
-/** One button that offers the other language, written in that language (العربية / English). */
+/** One button that offers the other language, written in that language (العربية / English), after a globe icon. Its
+ *  accessible name is just the language name. */
 export function LanguageSwitcher({ className }: { className?: string }) {
   const { language, setLanguage } = useLanguage()
   const t = useT()
@@ -12,9 +14,14 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       lang={other}
       title={t('language.switchTo')}
       onClick={() => setLanguage(other)}
-      className={cx('rounded-control px-3 py-2 text-sm font-medium text-brand-800 hover:bg-brand-50', className)}
+      className={cx(
+        'inline-flex h-10 shrink-0 items-center gap-2 rounded-control px-3 text-sm font-semibold text-ink-700 transition-colors',
+        'hover:bg-ink-100 hover:text-ink-900 active:bg-ink-200',
+        className,
+      )}
     >
-      {other === 'ar' ? 'العربية' : 'English'}
+      <Icon name="globe" size={18} className="text-ink-500" />
+      <span>{other === 'ar' ? 'العربية' : 'English'}</span>
     </button>
   )
 }

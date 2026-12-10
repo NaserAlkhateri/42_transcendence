@@ -1,6 +1,7 @@
 import type { SelectHTMLAttributes } from 'react'
 
 import { Field } from './Field'
+import { Icon } from './Icon'
 import { controlClass } from './control-styles'
 
 export interface SelectOption {
@@ -19,19 +20,23 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   hideLabel?: boolean
 }
 
-/** Native select (keyboard and screen-reader friendly) styled with the design tokens. */
+/** Native select (keyboard and screen-reader friendly) styled with the design tokens. The browser arrow is replaced by
+ *  the icon-set chevron, placed at the inline end so it moves to the left in Arabic. */
 export function Select({ id, label, options, placeholder, error, hint, hideLabel, required, className, ...rest }: SelectProps) {
   return (
     <Field id={id} label={label} error={error} hint={hint} required={required} hideLabel={hideLabel} className={className}>
       {(a11y) => (
-        <select {...a11y} required={required} className={controlClass(!!error, 'h-10 pe-8')} {...rest}>
-          {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-          {options.map((option) => (
-            <option key={option.value} value={option.value} disabled={option.disabled}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select {...a11y} required={required} className={controlClass(!!error, 'h-10 cursor-pointer appearance-none pe-9 disabled:cursor-not-allowed')} {...rest}>
+            {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
+            {options.map((option) => (
+              <option key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" size={16} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-600" />
+        </div>
       )}
     </Field>
   )

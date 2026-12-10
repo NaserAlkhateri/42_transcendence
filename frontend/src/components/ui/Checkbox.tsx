@@ -16,15 +16,15 @@ export function Checkbox({ id: suppliedId, label, description, className, ...res
           id={id}
           type="checkbox"
           aria-describedby={description ? `${id}-desc` : undefined}
-          className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-400 accent-brand-700"
+          className="mt-0.5 size-[1.125rem] shrink-0 cursor-pointer rounded border-ink-400 accent-brand-700 disabled:cursor-not-allowed"
           {...rest}
         />
         <div className="text-sm">
-          <label htmlFor={id} className="font-medium text-ink-800">
+          <label htmlFor={id} className="cursor-pointer font-medium text-ink-900">
             {label}
           </label>
           {description ? (
-            <p id={`${id}-desc`} className="text-ink-500">
+            <p id={`${id}-desc`} className="text-ink-600">
               {description}
             </p>
           ) : null}

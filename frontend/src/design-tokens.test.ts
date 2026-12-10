@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
 /*
@@ -9,7 +9,7 @@ import { expect, it } from 'vitest'
  */
 
 const SRC = new URL('.', import.meta.url)
-const TOKEN_FAMILIES = ['brand', 'ink', 'sand', 'success', 'warning', 'danger', 'info']
+const TOKEN_FAMILIES = ['brand', 'gulf', 'ink', 'sand', 'success', 'warning', 'danger', 'info']
 const STOCK_FAMILIES = [
   'slate', 'gray', 'zinc', 'neutral', 'stone', 'red', 'orange', 'amber', 'yellow', 'lime', 'green',
   'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose',
@@ -97,10 +97,19 @@ it('meets 4.5:1 for text and 3:1 for control borders', () => {
     ['success-700', 'success-50'], ['info-700', 'info-50'],
     ['ink-900', 'sand-100'], ['ink-700', 'sand-100'], ['ink-600', 'sand-100'], ['ink-500', 'sand-100'],
     ['brand-700', 'sand-100'], ['brand-800', 'sand-100'], ['sand-800', 'sand-100'], ['sand-700', 'sand-50'],
+    // The dark shell: nav text and group labels on the sidebar, the active item, hover rows, the odometer readout.
+    ['gulf-100', 'gulf-900'], ['gulf-300', 'gulf-900'], ['white', 'gulf-900'], ['white', 'brand-600'],
+    ['gulf-100', 'gulf-800'], ['gulf-300', 'gulf-800'], ['white', 'gulf-800'], ['sand-100', 'gulf-900'],
+    ['brand-800', 'brand-100'], ['gulf-100', 'gulf-950'],
+    // The VIN plate, table headers, the notification count and the inbox filter.
+    ['ink-900', 'sand-50'], ['ink-600', 'ink-100'], ['ink-700', 'ink-100'], ['brand-700', 'brand-50'],
   ]
   const BORDERS: [string, string][] = [
     ['ink-400', 'white'], ['ink-400', 'ink-50'], ['ink-400', 'ink-100'], ['ink-400', 'sand-100'],
     ['danger-600', 'white'], ['danger-600', 'ink-50'], ['brand-600', 'white'], ['brand-600', 'ink-50'],
+    // Icons on the sidebar and its hover surface, the active-item bar, the StatCard icon tiles.
+    ['gulf-300', 'gulf-900'], ['gulf-300', 'gulf-800'], ['sand-300', 'gulf-900'], ['brand-700', 'brand-50'],
+    ['warning-700', 'warning-50'], ['danger-700', 'danger-50'], ['ink-700', 'ink-100'],
   ]
   const failures = [
     ...TEXT.filter(([fg, bg]) => contrast(colour(fg), colour(bg)) < 4.5).map(([fg, bg]) => `text ${fg} on ${bg}`),
@@ -121,4 +130,23 @@ it('stops infinite animations (the spinner) under prefers-reduced-motion', () =>
   const reduced = read('index.css').match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n {2}\}/)?.[1] ?? ''
   expect(reduced).toMatch(/animation-iteration-count:\s*1\s*!important/)
   expect(reduced).toMatch(/animation-duration:/)
+})
+
+it('self-hosts Noto Sans and Noto Sans Arabic: woff2 from public/fonts, swap, split by unicode-range, no CDN', () => {
+  const css = read('index.css')
+  const faces = [...css.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map((match) => match[1])
+  expect(faces).toHaveLength(4)
+  for (const face of faces) {
+    expect(face).toMatch(/font-display:\s*swap/)
+    expect(face).toMatch(/unicode-range:/)
+    const url = face.match(/url\('([^']+)'\)/)?.[1] ?? ''
+    expect(url).toMatch(/^\/fonts\/Noto[\w-]+\.woff2$/)
+    expect(existsSync(new URL(`../public${url}`, SRC)), url).toBe(true)
+  }
+  expect(faces.filter((face) => face.includes("'Noto Sans Arabic'"))).toHaveLength(2)
+  expect(css).not.toMatch(/https?:\/\//)
+  expect(css).toMatch(/--font-sans:\s*'Noto Sans', 'Noto Sans Arabic'/)
+  // The licence travels with the fonts.
+  expect(existsSync(new URL('../public/fonts/OFL-arabic.txt', SRC))).toBe(true)
+  expect(existsSync(new URL('../public/fonts/OFL-latin-greek-cyrillic.txt', SRC))).toBe(true)
 })

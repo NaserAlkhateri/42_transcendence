@@ -29,3 +29,15 @@ it('makes its scroll container the positioning context, so sr-only headers canno
  expect(scroller).toHaveClass('overflow-x-auto')
  expect(scroller).toHaveClass('relative')
 })
+it('aligns numeric columns to the inline end with tabular digits and a light header', () => {
+ const columns = [
+  {key:'name', header:'Name', render:(row: {id:string; km:number}) => row.id},
+  {key:'km', header:'Odometer', numeric:true, render:(row: {id:string; km:number}) => `${row.km} km`},
+ ]
+ render(<Table caption="Readings" columns={columns} rows={[{id:'a', km:88300}]} rowKey={r=>r.id} />)
+ expect(screen.getByRole('table', {name:'Readings'})).toHaveClass('tabular-nums')
+ expect(screen.getByRole('columnheader', {name:'Odometer'})).toHaveClass('text-end')
+ expect(screen.getByRole('columnheader', {name:'Name'})).toHaveClass('text-start')
+ expect(screen.getByRole('cell', {name:'88300 km'})).toHaveClass('text-end', 'whitespace-nowrap')
+ expect(screen.getByRole('columnheader', {name:'Name'}).closest('thead')).toHaveClass('bg-ink-50', 'text-ink-600')
+})
