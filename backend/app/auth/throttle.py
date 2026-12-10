@@ -11,6 +11,8 @@ from app.core.errors import ApiError
 from app.services.rate_limit import RateLimitResult, auth_limiter
 
 SIGNUP_WINDOW_SECONDS = 3600
+REGISTRATIONS_PER_USER = 5
+REGISTRATION_WINDOW_SECONDS = 3600
 
 
 def client_ip(request: Request) -> str:
@@ -40,6 +42,14 @@ def record_login_failure(email: str) -> None:
 
 def record_login_success(email: str) -> None:
     auth_limiter.clear(f"login-email:{email}")
+
+
+def check_registration_allowed(user_id: object) -> None:
+    """Business registrations per account: stops one account from flooding the review queue or squatting on
+    licence numbers in bulk."""
+    result = auth_limiter.hit(f"org-register:{user_id}", REGISTRATIONS_PER_USER, REGISTRATION_WINDOW_SECONDS)
+    if not result.allowed:
+        raise _too_many(result)
 
 
 def check_signup_allowed(request: Request) -> None:

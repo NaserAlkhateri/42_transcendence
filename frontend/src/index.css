@@ -18,17 +18,29 @@
   --color-brand-800: #124d41;
   --color-brand-900: #103f36;
 
-  /* Ink: neutrals for text, borders and surfaces */
+  /* Ink: neutrals for text, borders and surfaces. Contrast (HA-08, checked in design-tokens.test.ts):
+     200/300 are decorative lines only (card edges, dividers); 400 is the lightest shade for control borders and
+     meaningful icons (>= 3:1 on white, ink-50 and ink-100); 500 is the lightest shade for text (>= 4.5:1 on
+     white, ink-50, ink-100 and sand-100). */
   --color-ink-50: #f7f8fa;
   --color-ink-100: #eef0f3;
   --color-ink-200: #dde1e7;
   --color-ink-300: #c2c8d1;
-  --color-ink-400: #8e97a5;
-  --color-ink-500: #667080;
+  --color-ink-400: #7b8494;
+  --color-ink-500: #626c7c;
   --color-ink-600: #4d5665;
   --color-ink-700: #3a424f;
   --color-ink-800: #262c36;
   --color-ink-900: #161a21;
+
+  /* Sand: warm surfaces for UAE-facing sections (home page). Use ink or brand text on sand-50/100/200; sand-300 is
+     a decorative edge; sand-700/800 are for text on sand surfaces. */
+  --color-sand-50: #fbf7ee;
+  --color-sand-100: #f6eedc;
+  --color-sand-200: #ecdcb9;
+  --color-sand-300: #d9bf8a;
+  --color-sand-700: #7a5817;
+  --color-sand-800: #5c4212;
 
   /* Semantic */
   --color-success-50: #ecfdf3;
@@ -90,7 +102,15 @@
     outline-offset: 2px;
   }
 
+  /* Reduced motion: animations run once, instantly. Without the iteration count an infinite animation such as the
+     spinner restarts every 0.01ms and flickers; with it the spinner rests as a still ring and its label is still
+     announced. */
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

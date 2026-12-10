@@ -1,6 +1,6 @@
 # Sijil - Progress
 
-Last updated: 2026-12-10 (HA-03 English/Arabic and RTL, HA-07 Playwright e2e, VE-06 deployment guide and VE-09 VIN decoder merged).
+Last updated: 2026-12-10 (release: NA-03 to NA-07 reviewed and closed, HA-08 finished, NA-08 module sign-off, final README).
 
 Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 
@@ -20,7 +20,9 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 - On `main` (with NA-03): backend 172 tests, frontend 119 tests, lint and build clean. With NA-04: backend 186, frontend 125. With NA-05: backend 209, frontend 130. With NA-06: backend 229, frontend 136. With NA-07: frontend 146. With AG-06 + AG-07: backend 518, frontend 261. With VE-01 to VE-05: backend 531, frontend 265. With HA-04 to HA-06: backend 654, frontend 315. With HA-03, HA-07, VE-06 and VE-09: backend 665, frontend 338.
 - **HA-03 and HA-07 are done and merged** (Hassan's branches `HA-03-i18n-rtl` and `HA-07-e2e-browsers`, merged to `main` with VE-06 and VE-09 on 2026-12-10). HA-03 adds typed English/Arabic catalogs, a header language switcher and full right-to-left mirroring on every page ([`I18N.md`](I18N.md)). HA-07 adds a Playwright suite in `e2e/` for Chrome, Firefox and Edge that CI runs against the Compose stack ([`BROWSERS.md`](BROWSERS.md)). The Arabic text still needs a native-speaker check. The modules still need a peer review and Naser's PO sign-off.
 - **VE-06 and VE-09 are done and merged** (Veronika's PR #29 and branch `feat/ve-09-vin-decoder`, merged on 2026-12-10). VE-06 updates the README instructions and adds the deployment guide ([`DEPLOYMENT.md`](DEPLOYMENT.md)) and database schema ([`DATABASE.md`](DATABASE.md)). VE-09 adds the offline VIN decoder with optional NHTSA vPIC enrichment on `/vehicles/:vin`. On merge with HA-03, its new timeline text moved into the i18n catalogs (English and Arabic).
-- **Module points earned so far: 0.** Checklists are ticked for Frameworks (HA-01 + AG-01), ORM (AG-01), Advanced permissions (NA-02) and Custom design system (HA-02); each still needs Naser's PO sign-off.
+- **Release review (2026-12-10, Agegnew):** NA-03 to NA-07 were peer-reviewed and closed. Fixes from the review: an approved organisation's name and type are locked for entity admins; the last entity admin is protected on every path (including disabling or deleting the account) with a row lock; business registrations are throttled; a duplicate member add answers 409; the 1 MB body limit also counts streamed bodies; platform admins can create users; the Privacy Policy describes what the audit log keeps; the unused `attachments` table is dropped (migration `0006`). Entity admins can remove their own licence files while the business is under review.
+- **HA-08 finished (Hassan's card, completed by Agegnew):** UAE copy pass (home page for UAE car buyers with the VIN/Mulkiya guidance, UAE demo data in the showcase, sand surface tokens), contrast fixes for text and control borders, modal drag fix, reduced motion, focus moves to the first invalid field in every form, EmptyState heading levels, the menu's `aria-controls`, the textarea counter, a per-page error boundary, an automatic retry after `csrf_failed`, the Access-denied tab title, the full colour scales and icon list in `DESIGN_SYSTEM.md`, and the unused `components/TextField.tsx` removed.
+- **NA-08 module sign-off: 17 points claimed** (5 majors + 7 minors; 14 required). Every claimed module was checked against the subject's bullets; see the [README modules table](../README.md#modules). The notification minor is not claimed: the inbox does not cover every create, update and delete action.
 
 ## Card status
 
@@ -51,12 +53,13 @@ Plan and ownership: [`TEAM.md`](TEAM.md). Board: https://trello.com/b/iRrhRK44
 | AG-06 Advanced search | Agegnew | Done | `/workshop/records` (own organisation), `/admin/records` (all). API in `backend/README.md` |
 | AG-07 CSV/JSON import and export | Agegnew | Done | Export on both search pages; import at `/workshop/records/import`. Privacy Policy updated for downloads |
 | AG-08 PM: coordination, demos, README | Agegnew | Done | README contributions and module notes, this progress log |
-| NA-03 Organizations: registration, approval, CRUD | Naser | Review (merged) | `/organizations/register`, `/organizations/:id`, `/admin/organizations`. Licence documents are on the review screen since VE-03. |
-| NA-04 Organization members and staff accounts | Naser | Review (merged) | Members panel on `/organizations/:id` (entity admins) and in the admin Manage panel |
-| NA-05 Partner API (keys, rate limit, docs) | Naser | Review (merged) | `/admin/api-keys` page; guide in `doc/PARTNER_API.md` |
-| NA-06 Security hardening and review | Naser | Review (merged) | `doc/SECURITY.md`; admin "Reset password" on `/admin/users` |
-| NA-07 Privacy Policy and Terms of Service | Naser | Review (merged) | `/privacy`, `/terms` (`?lang=ar` for Arabic); text in `frontend/src/pages/legal/` |
-| All other cards (week 2-3) | | Backlog | |
+| NA-03 Organizations: registration, approval, CRUD | Naser | Done | `/organizations/register`, `/organizations/:id`, `/admin/organizations`. Licence documents are on the review screen since VE-03. |
+| NA-04 Organization members and staff accounts | Naser | Done | Members panel on `/organizations/:id` (entity admins) and in the admin Manage panel |
+| NA-05 Partner API (keys, rate limit, docs) | Naser | Done | `/admin/api-keys` page; guide in `doc/PARTNER_API.md` |
+| NA-06 Security hardening and review | Naser | Done | `doc/SECURITY.md`; admin "Reset password" on `/admin/users` |
+| NA-07 Privacy Policy and Terms of Service | Naser | Done | `/privacy`, `/terms` (`?lang=ar` for Arabic); text in `frontend/src/pages/legal/` |
+| HA-08 Responsive, accessible UI and UAE pass | Hassan (finished by Agegnew) | Done | UAE copy and demo data, contrast, focus on the first invalid field, error boundary per page, CSRF retry; see the summary above |
+| NA-08 PO: acceptance and module sign-off | Naser (done by Agegnew) | Done | 17 points signed off against the subject; README modules table |
 
 Week-1 review fixes merged on 2026-10-13:
 - `GET /api/v1/auth/session` answers 200 with `user: null` for guests, so loading the app no longer prints a 401 in the console.
@@ -112,7 +115,7 @@ cd frontend && npm install && npm run lint && npm test && npm run build
 
 Dev setup: run the backend on port 8000 (see `backend/README.md`) and `npm run dev` in `frontend/`. Vite proxies `/api` to the backend. Demo accounts come from `python -m app.seed` and are listed in `backend/README.md`.
 
-Current results on `main`: backend 94 tests pass, frontend 67 tests pass, lint and build clean.
+Current results (2026-12-10): backend 674 tests; the frontend Vitest suite with typecheck and lint; and the Playwright suite, 38 tests per desktop browser (Chromium, Firefox, Edge) plus 5 on a 375 px phone. CI runs all of them on every pull request.
 
 ## Notes for teammates
 - **Everyone (week 2):** `POST /api/v1/organizations/{id}/records` is how history is written. Listen for new records with `app.services.events.subscribe` (`record.added`: VIN, record id, date, flag, corrected id). Veronika's WebSocket (VE-04), Hassan's watchlist alerts (HA-04) and the admin flagged queue (HA-05) can all build on it. Work-code labels (English + Arabic) come from `GET /api/v1/work-codes`.
@@ -130,7 +133,6 @@ Current results on `main`: backend 94 tests pass, frontend 67 tests pass, lint a
 - **Seed and test emails:** the email validator rejects reserved domains such as `.test` and `.local`. The seed's `@sijil.demo` addresses are fine. In tests, use `@example.ae`.
 
 ## Open items
-- Veronika: when wiring Caddy (VE-02), run uvicorn with `--proxy-headers` so per-IP limits see real clients (doc/SECURITY.md).
 - A wrong-password login still shows the API's 401 in the console. That is the failure path, not a page load.
 - Entity admins can't reset a member's password (by design). Platform admins can, from `/admin/users` (NA-06).
 - Records from one import share one `created_at` (the database's `now()` is per transaction), so "newest first" orders a batch by record id, not file order.

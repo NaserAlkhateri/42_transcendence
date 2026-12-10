@@ -53,7 +53,7 @@ export function AdminFlagsPage() {
               'rounded-control border px-3 py-2 text-sm font-medium ' +
               (item.view === view
                 ? 'border-brand-700 bg-brand-700 text-white'
-                : 'border-ink-300 bg-white text-ink-700 hover:bg-ink-100')
+                : 'border-ink-400 bg-white text-ink-700 hover:bg-ink-100')
             }>
             {t(item.label)}
           </Link>

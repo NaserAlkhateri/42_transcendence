@@ -311,7 +311,7 @@ function FileInput({ inputRef, error, disabled, onChange }: {
             'block w-full rounded-control border bg-white text-sm text-ink-700',
             'file:me-3 file:h-10 file:cursor-pointer file:border-0 file:border-e file:border-ink-300 file:bg-ink-100',
             'file:px-4 file:font-medium file:text-ink-800 hover:file:bg-ink-200 disabled:cursor-not-allowed disabled:opacity-60',
-            error ? 'border-danger-600' : 'border-ink-300',
+            error ? 'border-danger-600' : 'border-ink-400',
           )} />
       )}
     </Field>

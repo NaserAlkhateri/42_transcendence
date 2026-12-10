@@ -122,6 +122,39 @@ def test_licence_document_lifecycle(client: TestClient, db: Session, document_se
     assert client.delete(manage, headers=csrf(client)).status_code == 204
 
 
+def test_entity_admin_removes_own_documents_until_approval(client: TestClient, db: Session, document_setup) -> None:
+    org, other, staff, outsider, admin, store = document_setup
+    path = f"/api/v1/organizations/{org.id}/documents"
+    first = upload(client, path, "wrong-file.png", "image/png", png()).json()
+    second = upload(client, path, "licence.pdf", "application/pdf", pdf()).json()
+
+    # Only an entity admin of this organization, and only with a CSRF token.
+    assert client.delete(f"{path}/{first['id']}").status_code == 403
+    for user in (staff, outsider):
+        client.cookies.clear()
+        assert login(client, user.email).status_code == 200
+        assert client.delete(f"{path}/{first['id']}", headers=csrf(client)).status_code == 403
+    client.cookies.clear()
+    assert login(client, "document.owner@example.ae").status_code == 200
+    assert client.delete(f"/api/v1/organizations/{other.id}/documents/{first['id']}",
+                         headers=csrf(client)).status_code == 403
+
+    removed = client.delete(f"{path}/{first['id']}", headers=csrf(client))
+    assert removed.status_code == 200, removed.text
+    assert removed.json()["deleted_at"] and removed.json()["removal_pending"] is False
+    assert len(store.objects) == 1
+    assert client.get(f"{path}/{first['id']}").status_code == 404
+    event = db.scalar(select(AuditEvent).where(AuditEvent.action == "organization.document_removed"))
+    assert event is not None and event.target_id == first["id"]
+
+    # After approval the remaining file is evidence: the entity admin can no longer remove it.
+    org.status = OrganizationStatus.APPROVED
+    db.commit()
+    locked = client.delete(f"{path}/{second['id']}", headers=csrf(client))
+    assert locked.status_code == 409 and locked.json()["error"]["code"] == "documents_locked"
+    assert len(store.objects) == 1
+
+
 def test_upload_checks_type_format_size_and_csrf(client: TestClient, document_setup) -> None:
     org, _, _, _, _, _ = document_setup
     path = f"/api/v1/organizations/{org.id}/documents"

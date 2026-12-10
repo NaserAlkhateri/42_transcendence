@@ -3,7 +3,6 @@
 from app.models.audit import AuditEvent
 from app.models.engagement import Notification, Watchlist
 from app.models.enums import (
-    AttachmentScope,
     CorrectionReason,
     MemberRole,
     MemberStatus,
@@ -16,10 +15,10 @@ from app.models.enums import (
 from app.models.organization import Organization, OrganizationDocument, OrganizationMember
 from app.models.partner import ApiKey, PartnerWatchlist
 from app.models.user import User, UserSession
-from app.models.vehicle import Attachment, ServiceRecord, Vehicle
+from app.models.vehicle import ServiceRecord, Vehicle
 
 __all__ = [
-    "ApiKey", "Attachment", "AttachmentScope", "AuditEvent", "CorrectionReason", "MemberRole", "MemberStatus", "Notification",
+    "ApiKey", "AuditEvent", "CorrectionReason", "MemberRole", "MemberStatus", "Notification",
     "Organization", "OrganizationDocument", "OrganizationKind", "OrganizationMember", "OrganizationStatus", "PartnerWatchlist",
     "RecordCategory", "ServiceRecord", "User", "UserRole", "UserSession", "UserStatus", "Vehicle", "Watchlist",
 ]

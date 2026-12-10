@@ -81,10 +81,10 @@ export function ReviewResults<T>({
   }
   if (data.total === 0) {
     return filtered ? (
-      <EmptyState title={t('review.noMatch', { what })} description={t('review.noMatchBody')}
+      <EmptyState headingLevel={2} title={t('review.noMatch', { what })} description={t('review.noMatchBody')}
         action={<Button variant="secondary" onClick={onClear}>{t('review.clearFilters')}</Button>} />
     ) : (
-      <EmptyState title={emptyTitle} description={emptyDescription} icon="check" />
+      <EmptyState headingLevel={2} title={emptyTitle} description={emptyDescription} icon="check" />
     )
   }
   return (

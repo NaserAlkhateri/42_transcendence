@@ -11,7 +11,8 @@ interface State {
   error?: Error
 }
 
-/** Last-resort boundary: a rendering bug shows a recoverable message instead of a blank page. */
+/** A rendering bug shows a recoverable message instead of a blank page. The app has one around everything and one
+ *  around each page inside the layout (keyed by the path), so the navigation stays usable. */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = {}
 

@@ -10,11 +10,12 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   hint?: string
 }
 
-/** Multi-line text input. Shows a live character count when maxLength is set. */
+/** Multi-line text input. Shows a live character count when maxLength is set; the count stays visible next to a
+ *  hint or an error. */
 export function Textarea({ id, label, error, hint, required, className, maxLength, value, rows = 4, ...rest }: TextareaProps) {
   const count = typeof value === 'string' && maxLength ? ltr(`${value.length}/${maxLength}`) : undefined
   return (
-    <Field id={id} label={label} error={error} hint={hint ?? count} required={required} className={className}>
+    <Field id={id} label={label} error={error} hint={hint} counter={count} required={required} className={className}>
       {(a11y) => (
         <textarea {...a11y} required={required} rows={rows} maxLength={maxLength} value={value}
           className={controlClass(!!error, 'resize-y')} {...rest} />

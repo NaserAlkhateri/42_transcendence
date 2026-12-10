@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { MembersPanel } from '../components/MembersPanel'
 import { DocumentList } from '../components/LicenceDocuments'
 import { OrganizationFields } from '../components/OrganizationFields'
-import { Alert, Badge, Button, Card, FormAlert, Modal, Pagination, Select, Table, Textarea, TextField } from '../components/ui'
+import { Alert, Badge, Button, Card, FormAlert, Modal, Pagination, Select, Table, Textarea, TextField, useFocusFirstInvalid } from '../components/ui'
 import { errorMessage, http, serverFieldErrors } from '../lib/api'
 import { documentsPath } from '../lib/licenceDocuments'
 import {
@@ -268,6 +268,7 @@ function EditDetails({ organization, onSave }: {
   organization: AdminOrganizationDetail
   onSave: (changes: Record<string, string>) => Promise<void>
 }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const [form, setForm] = useState(formFromOrganization(organization))
   const [errors, setErrors] = useState<FieldErrors<OrganizationField>>({})
@@ -276,6 +277,7 @@ function EditDetails({ organization, onSave }: {
     event.preventDefault()
     const clientErrors = validateOrganization(form)
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
     const changes = organizationPayload(form, organization)
     if (!Object.keys(changes).length) return
@@ -283,13 +285,14 @@ function EditDetails({ organization, onSave }: {
       await onSave(changes)
     } catch (error) {
       setErrors(serverFieldErrors(error, ORGANIZATION_SERVER_FIELDS))
+      focusInvalid()
     }
   }
 
   return (
     <section aria-labelledby="details-heading">
       <h3 id="details-heading" className="mb-2">{t('adminOrg.details')}</h3>
-      <form noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
         <OrganizationFields form={form} errors={errors} onChange={setForm} />
         <div className="sm:col-span-2"><Button type="submit" variant="secondary">{t('adminOrg.saveDetails')}</Button></div>
       </form>

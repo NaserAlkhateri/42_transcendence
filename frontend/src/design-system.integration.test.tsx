@@ -5,14 +5,11 @@ import {cleanup, fireEvent, render, screen} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import {App} from './App'
 import {AuthContext, type AuthState, type User} from './auth/auth-context'
-import {SubmitButton} from './components/TextField'
 import {RequireRole} from './routes/guards'
 import {readFileSync} from 'node:fs'
 afterEach(()=>{cleanup(); vi.unstubAllGlobals()})
-it('keeps legacy submit buttons compatible with shared loading states', ()=>{
- render(<SubmitButton busy>Save</SubmitButton>)
- expect(screen.getByRole('button')).toHaveAttribute('aria-busy','true')
- expect(screen.getByRole('status')).toHaveTextContent('Working')
+it('has no legacy form components left outside the shared ui folder', ()=>{
+ expect(()=>readFileSync(new URL('./components/TextField.tsx', import.meta.url),'utf8')).toThrow()
 })
 // Every view a visitor can land on, including the guard's own Access-denied screen. Palette compliance
 // is checked tree-wide in design-tokens.test.ts, which does not need this list kept up to date.

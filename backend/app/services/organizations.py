@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models import MemberRole, MemberStatus, Organization, OrganizationMember, ServiceRecord, User
+from app.models import MemberRole, MemberStatus, Organization, OrganizationMember, ServiceRecord, User, UserStatus
 from app.schemas.organizations import (
     AdminOrganizationDetail,
     AdminOrganizationOut,
@@ -23,7 +23,10 @@ def get_organization(db: Session, organization_id: uuid.UUID) -> Organization:
 
 
 def licence_taken_error() -> ApiError:
-    return ApiError(409, "registration_number_taken", "An organization with this trade licence number is already registered.")
+    return ApiError(
+        409, "registration_number_taken",
+        "An organization with this trade licence number is already registered. If it is yours, contact a platform admin.",
+    )
 
 
 def apply_changes(organization: Organization, body: OrganizationUpdate) -> dict[str, list[str | None]]:
@@ -99,15 +102,22 @@ def review_payload(organization: Organization) -> dict:
 
 
 def require_another_admin(db: Session, membership: OrganizationMember) -> None:
-    """An organization always keeps at least one active entity admin."""
+    """An organization always keeps at least one active entity admin whose account is enabled. Every caller
+    (entity admins, platform admins, account deletion) locks the organization row first, so two demotions or
+    removals running at the same time can't both see "another admin is left"."""
     if membership.role != MemberRole.ENTITY_ADMIN or membership.status != MemberStatus.ACTIVE:
         return
+    db.execute(select(Organization.id).where(Organization.id == membership.organization_id).with_for_update())
     others = db.scalar(
-        select(func.count()).where(
+        select(func.count())
+        .select_from(OrganizationMember)
+        .join(User, User.id == OrganizationMember.user_id)
+        .where(
             OrganizationMember.organization_id == membership.organization_id,
             OrganizationMember.id != membership.id,
             OrganizationMember.role == MemberRole.ENTITY_ADMIN,
             OrganizationMember.status == MemberStatus.ACTIVE,
+            User.status == UserStatus.ACTIVE,
         )
     )
     if not others:

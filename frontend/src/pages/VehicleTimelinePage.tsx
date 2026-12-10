@@ -176,11 +176,13 @@ function Timeline({ vin }: { vin: string }) {
         <RecordList records={current.data.records} />
       ) : query ? (
         <EmptyState
+          headingLevel={2}
           title={t('timeline.noMatch')}
           action={<Button variant="secondary" onClick={() => setSearchParams({}, { replace: true })}>{t('timeline.clear')}</Button>}
         />
       ) : (
         <EmptyState
+          headingLevel={2}
           title={t('timeline.noHistory')}
           description={t('timeline.noHistoryBody', { vin: ltr(vin) })}
           action={<WatchVinButton vin={vin} />}

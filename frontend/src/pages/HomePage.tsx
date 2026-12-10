@@ -34,6 +34,21 @@ export function HomePage() {
           </Link>
         </div>
       )}
+      <section aria-labelledby="home-buying" className="w-full rounded-card border border-sand-300 bg-sand-50 p-6 text-start">
+        <h2 id="home-buying" className="mb-3">{t('home.buyingTitle')}</h2>
+        <ol className="flex list-decimal flex-col gap-2 ps-5 text-ink-700">
+          <li>{t('home.step1')}</li>
+          <li>{t('home.step2')}</li>
+          <li>{t('home.step3')}</li>
+        </ol>
+      </section>
+      <section aria-labelledby="home-workshops" className="w-full text-start">
+        <h2 id="home-workshops" className="mb-2">{t('home.workshopTitle')}</h2>
+        <p className="mb-3 text-ink-700">{t('home.workshopBody')}</p>
+        <Link to="/organizations/register" className={buttonClass({ variant: 'secondary' })}>
+          {t('nav.registerBusiness')}
+        </Link>
+      </section>
     </section>
   )
 }

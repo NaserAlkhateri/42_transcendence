@@ -182,12 +182,14 @@ function RecordSearch({ scope, organizations }: { scope: SearchScope; organizati
   } else if (shown.data.total === 0) {
     results = hasActiveFilters(search.filters, scope) ? (
       <EmptyState
+        headingLevel={2}
         title={t('search.noMatch')}
         description={t('search.noMatchBody')}
         action={<Button variant="secondary" onClick={clear}>{t('search.clearFilters')}</Button>}
       />
     ) : (
       <EmptyState
+        headingLevel={2}
         title={t('search.none')}
         description={scope === 'admin' ? t('search.noneAdmin') : t('search.noneOrg')}
       />
@@ -392,7 +394,7 @@ function ResultsTable({ scope, search, data, loading, selected, onSelect, action
         <button type="button" onClick={() => onSort(key)}
           className="inline-flex items-center gap-1 whitespace-nowrap rounded-control hover:text-ink-900">
           {text}
-          <span aria-hidden="true" className={active ? 'text-brand-700' : 'text-ink-400'}>
+          <span aria-hidden="true" className={active ? 'text-brand-700' : 'text-ink-500'}>
             {active ? (search.order === 'asc' ? '▲' : '▼') : '↕'}
           </span>
         </button>
@@ -496,7 +498,7 @@ function SelectBox({ label, checked, indeterminate = false, disabled, onChange }
   return (
     <input ref={ref} type="checkbox" aria-label={label} checked={checked} disabled={disabled}
       onChange={(event) => onChange(event.target.checked)}
-      className="h-4 w-4 cursor-pointer rounded border-ink-300 align-middle accent-brand-700 disabled:cursor-not-allowed" />
+      className="h-4 w-4 cursor-pointer rounded border-ink-400 align-middle accent-brand-700 disabled:cursor-not-allowed" />
   )
 }
 

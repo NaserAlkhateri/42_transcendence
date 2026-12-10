@@ -5,7 +5,7 @@ import { useAuth, type User } from '../../auth/auth-context'
 import { EntityDocuments } from '../../components/LicenceDocuments'
 import { MembersPanel } from '../../components/MembersPanel'
 import { OrganizationFields } from '../../components/OrganizationFields'
-import { Alert, Badge, Button, Card, FormAlert, Spinner } from '../../components/ui'
+import { Alert, Badge, Button, Card, FormAlert, Spinner, useFocusFirstInvalid } from '../../components/ui'
 import { ApiError, errorMessage, http, serverFieldErrors } from '../../lib/api'
 import {
   KIND_LABELS,
@@ -92,7 +92,7 @@ export function OrganizationPage() {
       {isEntityAdmin ? (
         <EditOrganization key={organization.updated_at} organization={organization} onSaved={setOrganization} />
       ) : null}
-      {isEntityAdmin ? <EntityDocuments key={organization.id} id={organization.id} /> : null}
+      {isEntityAdmin ? <EntityDocuments key={organization.id} id={organization.id} canRemove={organization.status !== 'approved'} /> : null}
 
       {isEntityAdmin && organization.status === 'approved' ? <MembersPanel organizationId={organization.id} /> : null}
       {isEntityAdmin && organization.status !== 'approved' ? (
@@ -123,6 +123,7 @@ function StatusNotice({ organization }: { organization: Organization }) {
 }
 
 function EditOrganization({ organization, onSaved }: { organization: Organization; onSaved: (o: Organization) => void }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const { setUser } = useAuth()
   const t = useT()
   const [form, setForm] = useState(formFromOrganization(organization))
@@ -138,6 +139,7 @@ function EditOrganization({ organization, onSaved }: { organization: Organizatio
     setStatus(undefined)
     const clientErrors = validateOrganization(form)
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
 
     setBusy(true)
@@ -151,6 +153,7 @@ function EditOrganization({ organization, onSaved }: { organization: Organizatio
       setStatus(isRejected ? t('org.resubmitted') : t('org.saved'))
     } catch (error) {
       setErrors(serverFieldErrors(error, ORGANIZATION_SERVER_FIELDS))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -159,7 +162,7 @@ function EditOrganization({ organization, onSaved }: { organization: Organizatio
 
   return (
     <Card title={isRejected ? t('org.fixTitle') : t('org.editTitle')}>
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormAlert message={alert} />
         <OrganizationFields form={form} errors={errors} onChange={setForm}
           licenceLocked={organization.status === 'approved'} />

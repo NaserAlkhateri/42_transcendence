@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
-import { Alert, Badge, Button, FormAlert, Modal, Table, TextField } from '../components/ui'
+import { Alert, Badge, Button, FormAlert, Modal, Table, TextField, useFocusFirstInvalid } from '../components/ui'
 import { errorMessage, http, serverFieldErrors } from '../lib/api'
 import { validatePartnerName, type ApiKeyRow, type IssuedApiKey as Issued } from '../lib/apiKeys'
 import { formatDay } from '../lib/organizations'
@@ -122,6 +122,7 @@ function IssueKeyModal({ open, onClose, onIssued }: {
   onClose: () => void
   onIssued: (issued: Issued) => Promise<void>
 }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const [partnerName, setPartnerName] = useState('')
   const [error, setError] = useState<string>()
@@ -131,6 +132,7 @@ function IssueKeyModal({ open, onClose, onIssued }: {
     event?.preventDefault()
     const problem = validatePartnerName(partnerName)
     setError(problem)
+    focusInvalid()
     if (problem) return
     setBusy(true)
     try {
@@ -139,6 +141,7 @@ function IssueKeyModal({ open, onClose, onIssued }: {
       await onIssued(result)
     } catch (failure) {
       setError(serverFieldErrors(failure, { partner_name: 'partnerName' as const }).partnerName ?? errorMessage(failure))
+      focusInvalid()
     } finally {
       setBusy(false)
     }
@@ -152,7 +155,7 @@ function IssueKeyModal({ open, onClose, onIssued }: {
           <Button loading={busy} onClick={() => void submit()}>{t('keys.issue')}</Button>
         </>
       }>
-      <form noValidate onSubmit={(event) => void submit(event)}>
+      <form ref={formRef} noValidate onSubmit={(event) => void submit(event)}>
         <TextField label={t('keys.partnerName')} maxLength={120} required value={partnerName} error={error}
           hint={t('keys.partnerHint')} onChange={(event) => setPartnerName(event.target.value)} />
       </form>

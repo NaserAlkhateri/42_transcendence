@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
 import { useAuth, type EffectiveRole, type MemberRole, type Membership, type PlatformRole, type User } from '../auth/auth-context'
-import { Alert, FormAlert, TextField, Button, Badge, Modal, Select, Table, Pagination } from '../components/ui'
+import { Alert, FormAlert, TextField, Button, Badge, Modal, Select, Table, Pagination, useFocusFirstInvalid } from '../components/ui'
 import { api, errorMessage, http, serverFieldErrors } from '../lib/api'
 import { MEMBER_ROLES, PLATFORM_ROLES, ROLE_LABELS } from '../lib/roles'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
@@ -75,7 +75,10 @@ export function AdminUsersPage() {
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <h1>{t('users.title')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1>{t('users.title')}</h1>
+        <CreateUser onCreated={load} />
+      </div>
 
       <form role="search" onSubmit={onSearch} className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
@@ -120,6 +123,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
   onClose: () => void
   onChanged: () => Promise<void>
 }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const [form, setForm] = useState({ fullName: user.full_name, email: user.email, role: user.role, status: user.status })
   const [errors, setErrors] = useState<FieldErrors<EditField>>({})
@@ -135,6 +139,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
     if (nameError) clientErrors.fullName = nameError
     if (emailError) clientErrors.email = emailError
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
 
     const changes: Record<string, string> = {}
@@ -150,6 +155,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
       await onChanged()
     } catch (error) {
       setErrors(serverFieldErrors(error, { full_name: 'fullName', email: 'email' }))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -176,7 +182,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
         <Button variant="ghost" size="sm" onClick={onClose}>{t('users.close')}</Button>
       </div>
 
-      <form noValidate onSubmit={onSave} className="grid gap-4 sm:grid-cols-2">
+      <form ref={formRef} noValidate onSubmit={onSave} className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><FormAlert message={alert} /></div>
         <TextField label={t('users.fullName')} maxLength={120} required value={form.fullName}
           onChange={(event) => setForm({ ...form, fullName: event.target.value })} error={errors.fullName} />
@@ -213,6 +219,90 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
         </div>
       )}
     </section>
+  )
+}
+
+type CreateField = 'fullName' | 'email'
+
+/** A platform admin creates a consumer or another platform admin. Like a staff account or a reset, the
+ *  temporary password is shown once and must be replaced at the first sign-in (there is no email delivery). */
+function CreateUser({ onCreated }: { onCreated: () => Promise<void> }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
+  const t = useT()
+  const empty = { fullName: '', email: '', role: 'consumer' as PlatformRole }
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState(empty)
+  const [errors, setErrors] = useState<FieldErrors<CreateField>>({})
+  const [alert, setAlert] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const [created, setCreated] = useState<{ email: string; password: string }>()
+
+  function close() {
+    setOpen(false)
+    setForm(empty)
+    setErrors({})
+    setAlert(undefined)
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    setAlert(undefined)
+    const clientErrors: FieldErrors<CreateField> = {}
+    const nameError = validateFullName(form.fullName)
+    const emailError = validateEmail(form.email)
+    if (nameError) clientErrors.fullName = nameError
+    if (emailError) clientErrors.email = emailError
+    setErrors(clientErrors)
+    focusInvalid()
+    if (Object.keys(clientErrors).length) return
+
+    setBusy(true)
+    try {
+      const result = await http.post<{ user: AdminUser; temporary_password: string }>('/admin/users', {
+        full_name: form.fullName.trim(), email: form.email.trim(), role: form.role,
+      })
+      setCreated({ email: result.user.email, password: result.temporary_password })
+      close()
+      await onCreated()
+    } catch (error) {
+      setErrors(serverFieldErrors(error, { full_name: 'fullName', email: 'email' }))
+      focusInvalid()
+      setAlert(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{t('users.create')}</Button>
+      {created ? (
+        <div className="basis-full">
+          <Alert variant="success" title={t('users.createdFor', { email: created.email })} onDismiss={() => setCreated(undefined)}>
+            <p>{t('users.tempNote')}</p>
+            <p dir="ltr" className="mt-2 font-mono select-all" data-testid="created-temporary-password">{created.password}</p>
+          </Alert>
+        </div>
+      ) : null}
+      <Modal open={open} title={t('users.createTitle')} onClose={close}
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>{t('ui.cancel')}</Button>
+            <Button type="submit" form="create-user-form" loading={busy}>{t('users.create')}</Button>
+          </>
+        }>
+        <form ref={formRef} id="create-user-form" noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+          <p className="text-sm text-ink-600">{t('users.createBody')}</p>
+          <FormAlert message={alert} />
+          <TextField label={t('users.fullName')} maxLength={120} required autoComplete="off" value={form.fullName}
+            onChange={(event) => setForm({ ...form, fullName: event.target.value })} error={errors.fullName} />
+          <TextField label={t('users.email')} type="email" dir="ltr" maxLength={320} required autoComplete="off" value={form.email}
+            onChange={(event) => setForm({ ...form, email: event.target.value })} error={errors.email} />
+          <Select label={t('users.platformRole')} options={PLATFORM_ROLES.map(role=>({value:role,label:ROLE_LABELS[role]}))}
+            value={form.role} onChange={event=>setForm({...form,role:event.target.value as PlatformRole})} />
+        </form>
+      </Modal>
+    </>
   )
 }
 

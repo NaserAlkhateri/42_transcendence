@@ -77,6 +77,8 @@ export function errorMessage(error: unknown): string {
     const first = error.details[0]?.message
     return first ? t('api.checkDetailsWith', { detail: first.replace(/^Value error, /, '') }) : t('api.checkDetails')
   }
+  // Still failing after the automatic retry with a new token: say what to do in plain words, not the API's text.
+  if (error.code === 'csrf_failed') return t('apiError.csrf_failed')
   // The API writes its messages in English. In Arabic, known error codes have their own text (i18n/messages/apiErrors).
   const key = `apiError.${error.code}`
   if (getLanguage() === 'ar' && hasMessage(key)) return t(key)
@@ -91,13 +93,18 @@ function readCookie(name: string): string | undefined {
     ?.slice(name.length + 1)
 }
 
-async function csrfToken(signal: AbortSignal): Promise<string> {
-  const existing = readCookie(CSRF_COOKIE)
+/** The token from the CSRF cookie, or a new one from the API. `fresh` skips the cookie (after a csrf_failed answer). */
+async function csrfToken(signal: AbortSignal, fresh = false): Promise<string> {
+  const existing = fresh ? undefined : readCookie(CSRF_COOKIE)
   if (existing) return existing
   const response = await fetch(`${API_PREFIX}/auth/csrf`, { credentials: 'same-origin', signal })
   if (!response.ok) throw new ApiError(response.status, 'csrf_unavailable', t('api.csrf'))
   const body = (await response.json()) as { csrf_token: string }
   return body.csrf_token
+}
+
+function errorCode(payload: unknown): string | undefined {
+  return (payload as { error?: { code?: string } } | null)?.error?.code
 }
 
 function responseError(status: number, payload: unknown, silent401 = false): ApiError {
@@ -108,8 +115,8 @@ function responseError(status: number, payload: unknown, silent401 = false): Api
 }
 
 /** XMLHttpRequest exposes upload progress while using the same session and CSRF rules as fetch. */
-export async function uploadWithProgress(path: string, file: File, onProgress: (fraction: number) => void): Promise<void> {
-  const token = await csrfToken(AbortSignal.timeout(DEFAULT_TIMEOUT_MS))
+export async function uploadWithProgress(path: string, file: File, onProgress: (fraction: number) => void, retried = false): Promise<void> {
+  const token = await csrfToken(AbortSignal.timeout(DEFAULT_TIMEOUT_MS), retried)
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
     request.upload.onprogress = (event) => onProgress(event.loaded / (event.lengthComputable ? event.total : file.size))
@@ -121,7 +128,10 @@ export async function uploadWithProgress(path: string, file: File, onProgress: (
     request.setRequestHeader('X-CSRF-Token', token)
     request.onload = () => {
       if (request.status === 201) resolve()
-      else reject(responseError(request.status, request.response))
+      else if (request.status === 403 && !retried && errorCode(request.response) === 'csrf_failed') {
+        // The CSRF cookie expired or was cleared: send the file once more with a new token.
+        uploadWithProgress(path, file, onProgress, true).then(resolve, reject)
+      } else reject(responseError(request.status, request.response))
     }
     request.onerror = () => reject(new ApiError(0, 'network_error', t('api.unreachable')))
     request.ontimeout = () => reject(new ApiError(0, 'timeout', t('api.uploadTimeout')))
@@ -160,11 +170,27 @@ export async function apiResponse(path: string, options: ApiOptions = {}): Promi
   if (options.rawBody) headers['Content-Type'] = options.rawBody.contentType
   else if (options.body !== undefined) headers['Content-Type'] = 'application/json'
 
+  let response = await send(path, method, headers, options, false)
+  if (!response.ok) {
+    let payload: unknown = await response.json().catch(() => null)
+    if (response.status === 403 && !SAFE_METHODS.has(method) && errorCode(payload) === 'csrf_failed') {
+      // The CSRF cookie expired or was cleared (cookies deleted, another tab signed out): retry once with a new token.
+      response = await send(path, method, headers, options, true)
+      if (response.ok) return response
+      payload = await response.json().catch(() => null)
+    }
+    throw responseError(response.status, payload, options.silent401)
+  }
+  return response
+}
+
+/** One HTTP attempt with the timeout and the CSRF header. Network failures and timeouts throw ApiError. */
+async function send(path: string, method: string, baseHeaders: Record<string, string>, options: ApiOptions, freshToken: boolean): Promise<Response> {
   const timeout = withTimeout(options.signal, options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
-  let response: Response
+  const headers = { ...baseHeaders }
   try {
-    if (!SAFE_METHODS.has(method)) headers['X-CSRF-Token'] = await csrfToken(timeout.signal)
-    response = await fetch(`${API_PREFIX}${path}`, {
+    if (!SAFE_METHODS.has(method)) headers['X-CSRF-Token'] = await csrfToken(timeout.signal, freshToken)
+    return await fetch(`${API_PREFIX}${path}`, {
       method,
       headers,
       credentials: 'same-origin',
@@ -183,12 +209,6 @@ export async function apiResponse(path: string, options: ApiOptions = {}): Promi
   } finally {
     timeout.cancel()
   }
-
-  if (!response.ok) {
-    const payload: unknown = await response.json().catch(() => null)
-    throw responseError(response.status, payload, options.silent401)
-  }
-  return response
 }
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {

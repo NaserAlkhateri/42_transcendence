@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuth } from '../auth/auth-context'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { LiveNotifications } from '../components/LiveNotifications'
 import { Alert, Button, Icon, IconButton, buttonClass } from '../components/ui'
 import { errorMessage } from '../lib/api'
@@ -15,6 +16,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 /** App shell: skip link, header with role-based nav (collapses on small screens), main outlet, footer. */
 export function AppLayout() {
   const t = useT()
+  const { pathname } = useLocation()
   return (
     <div className="flex min-h-screen flex-col bg-ink-50 text-ink-900">
       <a
@@ -26,7 +28,11 @@ export function AppLayout() {
       <Header />
       <SessionNotice />
       <main id="main" tabIndex={-1} className="flex-1 px-4 py-10 outline-none">
-        <Outlet />
+        {/* Per-route boundary: a rendering bug on one page keeps the header, navigation and footer usable, and
+            navigating to another page (a new key) clears it. */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <Footer />
     </div>
@@ -88,16 +94,16 @@ function Header() {
             <Icon name="car" className="inline me-2" />{t('app.name')}
           </Link>
           {user && !user.must_change_password ? <LiveNotifications key={user.id} /> : null}
-          <div className="hidden flex-wrap items-center justify-end gap-1 sm:flex">{links}<LanguageSwitcher /></div>
-          <div className="flex items-center gap-1 sm:hidden">
+          <div className="hidden flex-wrap items-center justify-end gap-1 md:flex">{links}<LanguageSwitcher /></div>
+          <div className="flex items-center gap-1 md:hidden">
             <LanguageSwitcher />
             {user !== undefined ? (
-              <IconButton icon={open ? 'close' : 'menu'} label={open ? t('layout.closeMenu') : t('layout.openMenu')} aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(value => !value)} />
+              <IconButton icon={open ? 'close' : 'menu'} label={open ? t('layout.closeMenu') : t('layout.openMenu')} aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen(value => !value)} />
             ) : null}
           </div>
         </div>
         {open ? (
-          <div id={menuId} className="flex flex-col gap-1 border-t border-ink-100 py-3 sm:hidden">
+          <div id={menuId} className="flex flex-col gap-1 border-t border-ink-100 py-3 md:hidden">
             {links}
           </div>
         ) : null}

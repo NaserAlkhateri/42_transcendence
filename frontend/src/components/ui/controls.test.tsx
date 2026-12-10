@@ -15,3 +15,27 @@ it('keeps explicit ids associated with all control labels and hints', () => {
     expect(document.getElementById(control.getAttribute('aria-describedby')!)).not.toBeNull()
   }
 })
+it('marks an invalid control and links its error', () => {
+  render(<TextField id="email" label="Email" hint="Work email" error="Enter a valid email address." />)
+  const input = screen.getByLabelText('Email')
+  expect(input).toHaveAttribute('aria-invalid', 'true')
+  expect(input).toHaveAccessibleDescription('Enter a valid email address.')
+  expect(screen.queryByText('Work email')).toBeNull()
+})
+it('keeps the textarea character count visible next to a hint or an error', () => {
+  const { rerender } = render(<Textarea id="notes" label="Notes" hint="Only your workshop sees notes." maxLength={500} value="A/C service" onChange={() => undefined} />)
+  const notes = screen.getByLabelText('Notes')
+  expect(screen.getByText('Only your workshop sees notes.')).toBeInTheDocument()
+  expect(screen.getByText('11/500')).toBeInTheDocument()
+  expect(notes).toHaveAccessibleDescription('Only your workshop sees notes. 11/500')
+
+  rerender(<Textarea id="notes" label="Notes" hint="Only your workshop sees notes." error="Notes are too long." maxLength={500} value="A/C service" onChange={() => undefined} />)
+  expect(screen.getByText('Notes are too long.')).toBeInTheDocument()
+  expect(screen.getByText('11/500')).toBeInTheDocument()
+  expect(notes).toHaveAttribute('aria-invalid', 'true')
+  expect(notes).toHaveAccessibleDescription('Notes are too long. 11/500')
+
+  rerender(<Textarea id="notes" label="Notes" maxLength={500} value="" onChange={() => undefined} />)
+  expect(screen.getByText('0/500')).toBeInTheDocument()
+  expect(notes).toHaveAttribute('aria-describedby', 'notes-count')
+})
