@@ -16,7 +16,7 @@ export function Checkbox({ id: suppliedId, label, description, className, ...res
           id={id}
           type="checkbox"
           aria-describedby={description ? `${id}-desc` : undefined}
-          className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 accent-brand-700"
+          className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-400 accent-brand-700"
           {...rest}
         />
         <div className="text-sm">

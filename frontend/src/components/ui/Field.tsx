@@ -13,6 +13,8 @@ interface FieldProps {
   label: string
   error?: string
   hint?: string
+  /** Always shown under the control, next to the hint or error (e.g. a character count "12/500"). */
+  counter?: string
   required?: boolean
   /** Visually hide the label (it stays available to screen readers). */
   hideLabel?: boolean
@@ -20,11 +22,13 @@ interface FieldProps {
   children: (props: FieldRenderProps) => ReactNode
 }
 
-/** Label + control + hint/error wiring shared by every form control. */
-export function Field({ id: suppliedId, label, error, hint, required, hideLabel, className, children }: FieldProps) {
+/** Label + control + hint/error wiring shared by every form control. The error replaces the hint and is linked with
+ *  aria-describedby and aria-invalid, so a screen reader reads it when the field gets focus (see useFocusFirstInvalid). */
+export function Field({ id: suppliedId, label, error, hint, counter, required, hideLabel, className, children }: FieldProps) {
   const generatedId = useId()
   const id = suppliedId ?? generatedId
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
+  const message = error ? `${id}-error` : hint ? `${id}-hint` : undefined
+  const describedBy = [message, counter ? `${id}-count` : undefined].filter(Boolean).join(' ') || undefined
   return (
     <div className={cx('flex flex-col gap-1.5', className)}>
       <label htmlFor={id} className={cx('text-sm font-medium text-ink-800', hideLabel && 'sr-only')}>
@@ -32,16 +36,24 @@ export function Field({ id: suppliedId, label, error, hint, required, hideLabel,
         {required ? <span aria-hidden="true" className="text-danger-600"> *</span> : null}
       </label>
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy })}
-      {error ? (
-        <p id={`${id}-error`} className="text-sm text-danger-700">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="text-sm text-ink-500">
-          {hint}
-        </p>
+      {error || hint || counter ? (
+        <div className="flex items-start justify-between gap-3 text-sm">
+          {error ? (
+            <p id={`${id}-error`} className="text-danger-700">
+              {error}
+            </p>
+          ) : hint ? (
+            <p id={`${id}-hint`} className="text-ink-500">
+              {hint}
+            </p>
+          ) : null}
+          {counter ? (
+            <p id={`${id}-count`} className="ms-auto shrink-0 text-ink-500 tabular-nums">
+              {counter}
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </div>
   )
 }
-
