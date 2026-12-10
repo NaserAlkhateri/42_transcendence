@@ -120,11 +120,11 @@ Every member is a full-stack developer and owns their features end to end (API +
 
 ## Project Management
 
-The team assigns tasks on the Transcendence Trello board and tracks them through `Backlog → To Do → In Progress → Review → Done`. Daily check-ins happen in the team chat and in Trello card comments. Review takes place in GitHub pull requests and at a weekly demo. A module is claimed once the team checks every applicable item from the subject. See the [team plan](doc/TEAM.md) for ownership, checks, and weekly goals.
+The team assigns tasks on the Transcendence Trello board and tracks them through `Backlog → To Do → In Progress → Review → Done`. Daily check-ins happen in the team WhatsApp group and in Trello card comments. Review takes place in GitHub pull requests and at a weekly demo. A module is claimed once the team checks every applicable item from the subject. See the [team plan](doc/TEAM.md) for ownership, checks, and weekly goals.
 
 - **Tools:** Trello for the backlog and sprint board (one card per feature, with checklists taken from the subject); GitHub for code, pull requests and reviews; GitHub Actions for CI on every pull request.
 - **Work distribution:** each member owns whole features end to end (API, UI and tests). There are 8 cards per person, estimated equally, over three weekly sprints ([`doc/TEAM.md`](doc/TEAM.md)).
-- **Communication:** the team chat for daily coordination, Trello card comments for task decisions, and GitHub pull request comments for code review. A weekly demo closes each sprint.
+- **Communication:** a WhatsApp group for daily coordination, Trello card comments for task decisions, and GitHub pull request comments for code review. A weekly demo closes each sprint.
 
 ## Features List
 
@@ -302,7 +302,7 @@ How each module is built and how to demonstrate it. API details are in [`backend
 - Rate-limit counters live in API process memory. That is correct for the single API container in `compose.yaml`; several replicas would need Redis counters.
 - There is no email delivery. New staff accounts, admin-created users and password resets use a temporary password shown once to the admin, and the user must replace it at first sign-in.
 - The MinIO Community Edition used for licence files is archived upstream. It is pinned and isolated for this demo; production should use a maintained private S3-compatible service.
-- The Arabic text has not yet been reviewed by a native speaker.
+- The Arabic text was written with the [UAE glossary](doc/UAE_MARKET.md); Naser and Hassan review it before the evaluation.
 
 ## Resources and AI use
 

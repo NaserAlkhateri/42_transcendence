@@ -27,7 +27,7 @@ def canonical_vin_or_error(vin: str) -> str:
 
 @router.get("/{vin}/decode", response_model=VinDecode)
 async def decode_vin(vin: str, request: Request, response: Response) -> VinDecode:
-    """Вернуть расшифровку VIN с необязательным обогащением через vPIC."""
+    """Return the decoded VIN, optionally enriched through vPIC."""
     response.headers["Cache-Control"] = "no-store"
     return await request.app.state.vin_decoder.decode(canonical_vin_or_error(vin), enabled=get_settings().vpic_enabled)
 

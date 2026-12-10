@@ -8,7 +8,7 @@ import httpx
 
 from app.schemas.vehicle import VinDecode
 
-# Выборка WMI для распространённых в ОАЭ марок и машин из демонабора.
+# WMI sample for makes common in the UAE and for the cars in the demo data.
 _MAKE_BY_WMI = {
     wmi: make
     for make, identifiers in {
@@ -39,9 +39,9 @@ _RETRY_SECONDS = 60
 
 
 def decode_offline(vin: str) -> VinDecode:
-    """Оценить марку и возможные модельные годы по нормализованному VIN."""
+    """Estimate the make and the possible model years from a normalised VIN."""
     year_index = _YEAR_CODES.find(vin[9])
-    # Символы повторяются каждые 30 лет. Для импортных машин цикл не угадываем.
+    # Year codes repeat every 30 years. For imported cars we do not guess the cycle.
     years = tuple(range(1980 + year_index, date.today().year + 2, len(_YEAR_CODES))) if year_index >= 0 else ()
     return VinDecode(vin=vin, make=_MAKE_BY_WMI.get(vin[:3]), model=None, model_year=None,
                      source="offline", model_year_candidates=years)
@@ -61,7 +61,7 @@ def _vpic_details(offline: VinDecode, payload: object) -> VinDecode:
         return offline
     result = results[0]
     errors = result.get("ErrorCode")
-    # Несовпадение контрольной цифры допустимо для машин вне рынка США.
+    # A check-digit mismatch is allowed for cars built outside the US market.
     if result.get("VIN") != offline.vin or not isinstance(errors, str) or errors.strip() not in {"0", "1"}:
         return offline
 
@@ -84,12 +84,12 @@ async def _fetch_vpic(vin: str) -> object:
             async for chunk in response.aiter_bytes(chunk_size=8192):
                 body.extend(chunk)
                 if len(body) > _MAX_RESPONSE_BYTES:
-                    raise ValueError("Ответ vPIC превышает допустимый размер")
+                    raise ValueError("The vPIC response is larger than allowed")
             return json.loads(body)
 
 
 class VinDecoder:
-    """Кэш процесса и общая задача для одновременных запросов одного VIN."""
+    """Per-process cache plus one shared task for concurrent requests for the same VIN."""
 
     def __init__(self) -> None:
         self._cache: OrderedDict[str, tuple[float, VinDecode]] = OrderedDict()

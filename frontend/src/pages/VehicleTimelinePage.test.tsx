@@ -75,7 +75,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-/** Гость. Запросы истории и обогащения можно отвечать независимо. */
+/** Guest. The history and enrichment requests can be answered independently. */
 function stubApi(timeline: (url: URL) => Response, decode?: () => Response | Promise<Response>) {
   const calls: URL[] = []
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {

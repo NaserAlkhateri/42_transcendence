@@ -48,7 +48,7 @@ def test_unusable_vpic_response_keeps_offline_result(client: TestClient, monkeyp
 
 def test_vpic_disabled_does_not_make_an_external_request(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     async def fetch(_vin: str) -> object:
-        pytest.fail("Внешний запрос запрещён настройкой VPIC_ENABLED")
+        pytest.fail("External requests are disabled by VPIC_ENABLED")
 
     monkeypatch.setattr(vin_decode, "_fetch_vpic", fetch)
     monkeypatch.setattr(vehicles, "get_settings", lambda: SimpleNamespace(vpic_enabled=False))
