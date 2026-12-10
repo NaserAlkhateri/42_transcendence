@@ -68,7 +68,7 @@ export const dashboardAr: Translation<typeof dashboardEn> = {
   "dash.records": "السجلات",
   "dash.corrections": "التصحيحات",
   "dash.flags": "تنبيهات المسافة",
-  "dash.vehicles": "المركبات التي خُدمت",
+  "dash.vehicles": "المركبات التي تمت صيانتها",
   "dash.last30": "أُضيفت خلال آخر 30 يومًا",
   "dash.activeMembers": "الأعضاء النشطون",
   "dash.lastAdded": "آخر سجل مُضاف",
