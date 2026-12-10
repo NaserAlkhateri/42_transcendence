@@ -38,7 +38,19 @@ test.describe('platform admin', () => {
     await expect(page.getByRole('table', { name: /Corrections with the original records/ })).toBeVisible()
   })
 
-  test('audit log lists events and filters', async ({ page }) => {
+  test('audit log lists events and filters', async ({ page }, testInfo) => {
+    // A fresh database has no audit events, and the page shows no table without rows. Issue and revoke a key
+    // through the API first, so the log has rows whichever browser project runs first.
+    const csrf = await page.request.get('/api/v1/auth/csrf')
+    const headers = { 'X-CSRF-Token': ((await csrf.json()) as { csrf_token: string }).csrf_token }
+    const issued = await page.request.post('/api/v1/admin/api-keys', {
+      headers,
+      data: { partner_name: `E2E Audit ${testInfo.project.name} ${Date.now()}` },
+    })
+    expect(issued.status(), 'issue key').toBe(201)
+    const { key } = (await issued.json()) as { key: { id: string } }
+    expect((await page.request.post(`/api/v1/admin/api-keys/${key.id}/revoke`, { headers })).status(), 'revoke key').toBe(200)
+
     await page.goto('/admin/audit')
     const table = page.getByRole('table', { name: S.admin.auditTable })
     await expect(table.getByRole('row').nth(1)).toBeVisible()
