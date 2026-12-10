@@ -1,6 +1,6 @@
 # Sijil - Browser support (HA-07)
 
-Module: **Minor - Support for additional browsers.** Chrome is mandatory. The team supports **Firefox** and **Microsoft Edge** as well. One Playwright suite, [`e2e/`](../e2e), runs unchanged in all three browsers and on a 375 px phone viewport. It covers the main flows of every role; the few features it does not drive automatically (licence upload, live WebSocket updates, notifications) are checked by hand in each browser, as listed under the limitations below.
+Module: **Minor - Support for additional browsers.** Chrome is mandatory. The team supports **Firefox** and **Microsoft Edge** as well. One Playwright suite, [`e2e/`](../e2e), runs unchanged in all three browsers and on a 375 px phone viewport. It covers the main flows of every role, including licence uploads, live WebSocket notices and the Arabic layout, against the full Compose stack in CI.
 
 ## Supported browsers
 
@@ -24,6 +24,8 @@ All specs use role and label locators (`getByRole`, `getByLabel`). The visible E
 | `watchlist.spec.ts` | Watch from the timeline, alerts off (kept after reload), unwatch; add a VIN with no history |
 | `workshop.spec.ts` | Add records through the form (native date input); a lower reading is flagged and shown on the public timeline; correct the flagged record; entity dashboard with staff activity; a pending organisation cannot add records |
 | `records-search.spec.ts` | Admin record search: VIN and flag filters, column sort (`aria-sort`), page size and pager; CSV export download; CSV import (check, confirm dialog, records appear on the timeline); CSV template download |
+| `organisation.spec.ts` | Register a business with a PNG licence (upload with progress), the pending organisation page, preview the file in a dialog, remove it while under review; a platform admin approves from another session and the applicant gets the notice live over the WebSocket; the notification centre marks it as read |
+| `account-language.spec.ts` | Profile: change the name (kept after reload) and the password, focus on the invalid confirmation field, sign in with the new password. Language: switch to Arabic (`dir="rtl"`, the header mirrors, VIN input stays left-to-right), kept after reload, back to English; also on the phone viewport |
 | `admin.spec.ts` | Organisations (filter, manage panel), users (search, manage panel), flags queue and corrections trail, audit log filters, issue and revoke a partner API key in modal dialogs |
 | `a11y-responsive.spec.ts` | Skip link is the first Tab stop and moves focus to `<main>`; modal keeps focus inside, closes on Escape and the Close button and returns focus; no sideways scrolling at 375 px on 19 public, admin and workshop routes; the phone menu |
 
@@ -103,6 +105,5 @@ The `e2e` job in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs 
 
 ## Not covered by the suite
 
-- Licence document upload and preview (VE-03): needs MinIO, which the local run did not have. Covered by backend tests and VE-03's own checks.
-- Live updates over WebSocket between two browsers (VE-04) and the notification centre (VE-05): covered by backend and unit tests, not by these specs.
+- Licence upload and the live WebSocket notice need MinIO and Redis, so `organisation.spec.ts` runs against the Compose stack (CI, or `docker compose up` locally), not against `vite preview` with a bare uvicorn.
 - Safari/WebKit: not part of the module.

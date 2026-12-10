@@ -145,7 +145,7 @@ The team assigns tasks on the Transcendence Trello board and tracks them through
 | Security hardening | Login, signup and password throttling, a new session after a password change, last-admin protection, security headers and a body size limit. | Naser |
 | Privacy Policy and Terms of Service | Real, project-specific pages in English and Arabic, linked from every page's footer. | Naser |
 | One-command HTTPS deployment | `docker compose up --build -d` starts PostgreSQL, Redis, MinIO, the API and Caddy, runs migrations and the demo seed, and serves everything over HTTPS. | Veronika |
-| Licence documents | Upload a PDF, JPEG or PNG with a progress bar, preview it, download it, and have an admin remove it. Files are private and access-checked. | Veronika |
+| Licence documents | Upload a PDF, JPEG or PNG with a progress bar, then preview, download or remove it. A business removes its own files while it is under review; after approval only a platform admin can. Files are private and access-checked. | Veronika |
 | Live updates | WebSocket over Redis: new records appear on open timelines, and alerts reach watchers, without a refresh. Missed events are caught up after a reconnect. | Veronika |
 | Notification centre | Inbox with unread count, mark read/unread/all, synchronised across your sessions. Covers watch alerts and organisation, membership and account events. | Veronika |
 | CI, smoke test and backups | GitHub Actions runs backend, frontend, deployment and browser checks on every pull request. Includes a PostgreSQL/MinIO backup and restore drill. | Veronika |
@@ -213,7 +213,7 @@ How each module is built and how to demonstrate it. API details are in [`backend
 
 **VIN decoding (VE-09, Veronika; a feature, not a claimed module):** look up `5UXWX7C50BA123456` to see a BMW estimate even without service records. With the vPIC service reachable, the page adds the X3 model and model year 2011. Set `VPIC_ENABLED=false` and recreate the API container to demonstrate the offline result. [VIN decoder API and configuration](backend/README.md#vin-decoding-ve-09)
 
-**File upload and management (VE-03, Veronika):** register a demo business and select a fictional PDF, JPEG or PNG licence document. Use the registration form to preview the file and submit it with visible upload progress. On the organisation page its entity admin can upload, preview and download. Sign in as `admin@sijil.demo`, open the business in Administration → Organisations, and preview or remove the document. The organisation page shows **Document removed** after removal. PDF preview shows the first page. Download the document to review every page. The archived [MinIO Community Edition](https://github.com/minio/minio) is pinned for this demo and isolated from the host; use a maintained private S3-compatible service for production.
+**File upload and management (VE-03, Veronika):** register a demo business and select a fictional PDF, JPEG or PNG licence document. Use the registration form to preview the file and submit it with visible upload progress. On the organisation page its entity admin can upload, preview, download and, while the business is under review, remove a file. Once it is approved the files are kept as evidence, and only a platform admin removes them. Sign in as `admin@sijil.demo`, open the business in Administration → Organisations, and preview or remove the document. The organisation page shows **Document removed** after removal. PDF preview shows the first page. Download the document to review every page. The archived [MinIO Community Edition](https://github.com/minio/minio) is pinned for this demo and isolated from the host; use a maintained private S3-compatible service for production.
 
 **Notification centre (VE-05, Veronika; a feature, not a claimed module):** open **Notifications** after the VE-04 demo and choose **Unread**, **Mark as read**, **Mark as unread** or **Mark all as read**. A second session for the same user updates without a refresh. To demonstrate creation, update and deletion outside the watchlist, add an existing account to an approved organisation, change its membership, and remove it. That account receives all three notices. See [the API guide](backend/README.md#notification-centre-ve-05) for event and recipient rules.
 
@@ -319,9 +319,9 @@ How each module is built and how to demonstrate it. API details are in [`backend
 | Member | Tasks and parts where AI assisted |
 | --- | --- |
 | Agegnew | Scaffolding the backend and models, the mileage-flag and import transaction logic and their concurrency tests, the PDF layout, search and import/export, merge-conflict resolution, the final code review of NA-03 to NA-07, the HA-08 accessibility pass, and drafting the README and progress notes. |
-| Naser | Implementation, tests and documentation of his cards NA-01 to NA-07. |
+| Naser | Implementation, tests and documentation of their cards NA-01 to NA-07. |
 | Veronika | The Dockerfiles, Compose and Caddy configuration and startup instructions (VE-02), the document API, storage and upload/preview UI (VE-03), Redis and the WebSocket API with reconnect (VE-04), the notification API and inbox (VE-05), the deployment docs and ERD check (VE-06), the CI workflow, recovery scripts and smoke test (VE-08), and the offline decoder with vPIC integration (VE-09). |
-| Hassan | Implementation, tests and documentation of his cards HA-01 to HA-07. |
+| Hassan | Implementation, tests and documentation of their cards HA-01 to HA-07. |
 
 ## Further documentation
 
