@@ -1,0 +1,8 @@
+# Normalise text files in the repository.
+* text=auto
+
+# Read inside Linux containers: keep LF even on a Windows checkout,
+# or /bin/sh fails with "set: Illegal option -".
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf
+*Dockerfile text eol=lf

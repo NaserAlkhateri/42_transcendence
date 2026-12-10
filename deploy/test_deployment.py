@@ -1,4 +1,4 @@
-"""Проверка запуска и восстановления из чистой копии проекта."""
+"""Checks start-up and restore from a clean copy of the project."""
 
 import base64
 import http.client
@@ -104,7 +104,7 @@ def expect_backup_refusal(project, operation, directory, expected):
 
 
 def main():
-    # Файл создаётся только в чистой копии. В нём остаются только тестовые пароли.
+    # This file is created only in the clean copy and holds only test passwords.
     for path in (".env", "backups/"):
         subprocess.run(["git", "check-ignore", "-q", path], check=True)
     os.umask(0o077)
@@ -160,7 +160,7 @@ def main():
             request(restored, file_path, status=401)
             print("PostgreSQL metadata and private MinIO bytes recovered on fresh volumes", flush=True)
     finally:
-        # Убираем контейнеры и сети только своих тестовых проектов. Тома сохраняются.
+        # Remove only the containers and networks of our own test projects. Volumes are kept.
         compose(destination, "down")
         compose(source, "down")
 
