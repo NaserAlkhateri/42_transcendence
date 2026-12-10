@@ -34,7 +34,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
           'Service records: the VIN, service date, category, work done, odometer reading, mileage warnings and corrections, the name of the business that submitted the record and the name of the staff member who entered it. Staff can add a private note.',
           'Watchlists: the VINs you choose to watch. Partners’ watchlists hold VINs and a label the partner chooses.',
           'Notifications: in-app messages about records on VINs you watch and about your account or organisation.',
-          'Audit log: who did what and when for sensitive actions (for example approving a business, changing a role, deleting an account), including the acting person’s email address.',
+          'Audit log: who did what and when for sensitive actions (for example approving a business, changing a role, deleting an account). An entry holds the email address of the person who acted and, where the action concerns someone else, that person’s details as they were at the time: their email address, and for a profile change or an account deletion also their name and memberships.',
           'Technical logs: the server’s logs record the time, the address requested and the IP address of each request. Sign-in limits also count requests per IP address in memory for up to an hour.',
         ],
         paragraphs: [
@@ -90,7 +90,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
         items: [
           'Service records are permanent. Vehicle history is append-only so it can be trusted: a mistake is fixed with a linked correction, never by editing or deleting the original.',
           'Accounts are kept until they are deleted. Sessions stop working after 7 days at most.',
-          'When an account is deleted, its sessions, memberships, watchlists and notifications are deleted with it. Service records the person entered stay, showing the staff name as recorded at the time. Audit-log entries stay, including the email address of the person who acted.',
+          'When an account is deleted, its sessions, memberships, watchlists and notifications are deleted with it. Service records the person entered stay, showing the staff name as recorded at the time. Audit-log entries stay, including the email addresses and names they contain, so the platform can still account for what happened.',
           'A platform admin removes a business’s licence documents before deleting the business. Its memberships are deleted with it. Service records stay under its name as recorded.',
           'When a platform admin removes a licence document, the file becomes unavailable and its removal is logged. The business’s entity admins can see the file name and removal notice until the business is deleted.',
         ],
@@ -101,7 +101,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
         items: [
           'See your data: your profile shows your account details, role and memberships.',
           'Correct it: you can change your name and password yourself. To change your email address, ask a platform admin.',
-          'Delete your account: ask a platform admin. Records you entered for a business stay, as explained above.',
+          'Delete your account: ask a platform admin. Records you entered for a business and audit-log entries stay, as explained above.',
           'Get a copy: ask a platform admin for a copy of the data held about you.',
         ],
       },
@@ -169,7 +169,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
           'سجلات الصيانة: رقم الشاصي وتاريخ الخدمة والفئة والأعمال المنجزة وقراءة العداد وتحذيرات المسافة والتصحيحات، واسم المنشأة التي أضافت السجل واسم الموظف الذي أدخله. يمكن للموظف إضافة ملاحظة خاصة.',
           'قوائم المتابعة: أرقام الشاصي التي تختار متابعتها. تحتوي قوائم الشركاء على أرقام شاصي ووصف يختاره الشريك.',
           'الإشعارات: رسائل داخل التطبيق عن السجلات الجديدة للسيارات التي تتابعها وعن حسابك أو منشأتك.',
-          'سجل التدقيق: من قام بماذا ومتى في الإجراءات الحساسة (مثل اعتماد منشأة أو تغيير دور أو حذف حساب)، بما في ذلك البريد الإلكتروني للشخص الذي قام بالإجراء.',
+          'سجل التدقيق: من قام بماذا ومتى في الإجراءات الحساسة (مثل اعتماد منشأة أو تغيير دور أو حذف حساب). يحتوي القيد على البريد الإلكتروني للشخص الذي قام بالإجراء، وإذا كان الإجراء يخص شخصًا آخر، فعلى بياناته كما كانت وقتها: بريده الإلكتروني، وفي حالة تعديل الملف الشخصي أو حذف الحساب أيضًا اسمه وعضوياته.',
           'السجلات التقنية: تسجّل سجلات الخادم وقت كل طلب والعنوان المطلوب وعنوان IP. كما تحسب حدود تسجيل الدخول عدد الطلبات لكل عنوان IP في الذاكرة لمدة تصل إلى ساعة.',
         ],
         paragraphs: [
@@ -225,7 +225,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
         items: [
           'سجلات الصيانة دائمة. تاريخ المركبة يُضاف إليه فقط حتى يكون جديراً بالثقة: يُصحَّح الخطأ بتصحيح مرتبط بالسجل الأصلي، ولا يُعدَّل الأصل أو يُحذف أبداً.',
           'تُحفظ الحسابات حتى حذفها. وتتوقف الجلسات عن العمل بعد 7 أيام كحد أقصى.',
-          'عند حذف حساب، تُحذف معه جلساته وعضوياته وقوائم متابعته وإشعاراته. وتبقى سجلات الصيانة التي أدخلها الشخص، ويظهر فيها اسم الموظف كما سُجِّل وقتها. كما تبقى قيود سجل التدقيق، بما فيها البريد الإلكتروني للشخص الذي قام بالإجراء.',
+          'عند حذف حساب، تُحذف معه جلساته وعضوياته وقوائم متابعته وإشعاراته. وتبقى سجلات الصيانة التي أدخلها الشخص، ويظهر فيها اسم الموظف كما سُجِّل وقتها. كما تبقى قيود سجل التدقيق، بما فيها عناوين البريد الإلكتروني والأسماء الواردة فيها، حتى تظل المنصة قادرة على تفسير ما حدث.',
           'يحذف مسؤول المنصة مستندات رخصة المنشأة قبل حذف المنشأة. وتُحذف عضوياتها معها، بينما تبقى سجلات الصيانة باسمها كما سُجِّل.',
           'عندما يحذف مسؤول المنصة مستند رخصة، يصبح الملف غير متاح ويُسجَّل الحذف. ويمكن لمسؤولي المنشأة رؤية اسم الملف وإشعار حذفه حتى تُحذف المنشأة.',
         ],
@@ -236,7 +236,7 @@ export const PRIVACY_POLICY: BilingualDocument = {
         items: [
           'الاطلاع على بياناتك: تعرض صفحة ملفك الشخصي بيانات حسابك ودورك وعضوياتك.',
           'تصحيحها: يمكنك تغيير اسمك وكلمة المرور بنفسك. ولتغيير بريدك الإلكتروني، اطلب ذلك من مسؤول المنصة.',
-          'حذف حسابك: اطلب ذلك من مسؤول المنصة. وتبقى السجلات التي أدخلتها لصالح منشأة كما هو موضح أعلاه.',
+          'حذف حسابك: اطلب ذلك من مسؤول المنصة. وتبقى السجلات التي أدخلتها لصالح منشأة وقيود سجل التدقيق كما هو موضح أعلاه.',
           'الحصول على نسخة: اطلب من مسؤول المنصة نسخة من البيانات المحفوظة عنك.',
         ],
       },

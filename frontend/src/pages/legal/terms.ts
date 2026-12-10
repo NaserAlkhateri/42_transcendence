@@ -25,7 +25,7 @@ export const TERMS_OF_SERVICE: BilingualDocument = {
           'Give a real name and an email address you control. One account is for one person.',
           'Keep your password secret and don’t share your account. If you received a temporary password, you must choose your own before using Sijil.',
           'Tell a platform admin if you think someone else has used your account.',
-          'Anyone can create a consumer account. Business roles are given only through an approved workshop or dealership, and platform roles only by platform admins.',
+          'Anyone can create a consumer account. Business roles take effect only in an approved workshop or dealership: whoever registers a business becomes its admin, but can act for it only once a platform admin has approved it. Platform roles are given only by platform admins. Once approved, a business’s name, type and trade licence number can be changed only by a platform admin.',
         ],
       },
       {
@@ -135,7 +135,7 @@ export const TERMS_OF_SERVICE: BilingualDocument = {
           'استخدم اسمك الحقيقي وبريداً إلكترونياً تملكه. الحساب الواحد لشخص واحد.',
           'حافظ على سرية كلمة المرور ولا تشارك حسابك. إذا حصلت على كلمة مرور مؤقتة، فعليك اختيار كلمة مرور خاصة بك قبل استخدام سجل.',
           'أبلغ مسؤول المنصة إذا اعتقدت أن شخصاً آخر استخدم حسابك.',
-          'يمكن لأي شخص إنشاء حساب مستهلك. أما أدوار المنشآت فلا تُمنح إلا عبر ورشة أو وكالة معتمدة، وأدوار المنصة لا يمنحها إلا مسؤولو المنصة.',
+          'يمكن لأي شخص إنشاء حساب مستهلك. أما أدوار المنشآت فلا تسري إلا في ورشة أو وكالة معتمدة: من يسجّل منشأة يصبح مسؤولها، لكنه لا يتصرف باسمها إلا بعد أن يعتمدها مسؤول المنصة. وأدوار المنصة لا يمنحها إلا مسؤولو المنصة. وبعد الاعتماد، لا يغيّر اسم المنشأة ونوعها ورقم رخصتها التجارية إلا مسؤول المنصة.',
         ],
       },
       {

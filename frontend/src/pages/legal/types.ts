@@ -21,4 +21,4 @@ export interface LegalDocument {
 export type BilingualDocument = Record<LegalLanguage, LegalDocument>
 
 /** Date of the current text. Change it whenever the wording changes. */
-export const LEGAL_UPDATED = { en: '8 Dec 2026', ar: '8 ديسمبر 2026' }
+export const LEGAL_UPDATED = { en: '10 Dec 2026', ar: '10 ديسمبر 2026' }
