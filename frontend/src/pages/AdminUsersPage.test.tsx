@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '../App'
@@ -85,6 +85,8 @@ describe('admin: users', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create user' }))
     expect(calls.some((call) => call.method === 'POST')).toBe(false)
     expect(within(dialog).getAllByText(/./, { selector: '[id$="-error"]' }).length).toBeGreaterThan(0)
+    // Focus moves to the first invalid field, so keyboard and screen-reader users land on what needs fixing.
+    await waitFor(() => expect(within(dialog).getByLabelText(/Full name/)).toHaveFocus())
 
     fireEvent.change(within(dialog).getByLabelText(/Full name/), { target: { value: 'Copy' } })
     fireEvent.change(within(dialog).getByLabelText(/Email/), { target: { value: 'admin@sijil.demo' } })

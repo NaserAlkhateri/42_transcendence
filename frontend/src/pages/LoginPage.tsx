@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/auth-context'
-import { FormAlert, TextField, Button } from '../components/ui'
+import { FormAlert, TextField, Button, useFocusFirstInvalid } from '../components/ui'
 import { errorMessage, serverFieldErrors } from '../lib/api'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { safeRedirect } from '../lib/redirect'
@@ -12,6 +12,7 @@ import { useT } from '../i18n/context'
 type Field = 'email' | 'password'
 
 export function LoginPage() {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   useDocumentTitle(t('auth.loginTitle'))
   const { login } = useAuth()
@@ -28,6 +29,7 @@ export function LoginPage() {
     setAlert(undefined)
     const clientErrors = validateLogin(form)
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
 
     setBusy(true)
@@ -36,6 +38,7 @@ export function LoginPage() {
       navigate(redirectTo, { replace: true })
     } catch (error) {
       setErrors(serverFieldErrors(error, { email: 'email', password: 'password' }))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -48,7 +51,7 @@ export function LoginPage() {
   return (
     <section className="mx-auto w-full max-w-md">
       <h1 className="mb-6">{t('auth.loginTitle')}</h1>
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormAlert message={alert} />
         <TextField label={t('auth.email')} type="email" dir="ltr" autoComplete="email" required
           value={form.email} onChange={update('email')} error={errors.email} />

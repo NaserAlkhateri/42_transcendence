@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
 import { useAuth, type EffectiveRole, type MemberRole, type Membership, type PlatformRole, type User } from '../auth/auth-context'
-import { Alert, FormAlert, TextField, Button, Badge, Modal, Select, Table, Pagination } from '../components/ui'
+import { Alert, FormAlert, TextField, Button, Badge, Modal, Select, Table, Pagination, useFocusFirstInvalid } from '../components/ui'
 import { api, errorMessage, http, serverFieldErrors } from '../lib/api'
 import { MEMBER_ROLES, PLATFORM_ROLES, ROLE_LABELS } from '../lib/roles'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
@@ -123,6 +123,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
   onClose: () => void
   onChanged: () => Promise<void>
 }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const [form, setForm] = useState({ fullName: user.full_name, email: user.email, role: user.role, status: user.status })
   const [errors, setErrors] = useState<FieldErrors<EditField>>({})
@@ -138,6 +139,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
     if (nameError) clientErrors.fullName = nameError
     if (emailError) clientErrors.email = emailError
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
 
     const changes: Record<string, string> = {}
@@ -153,6 +155,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
       await onChanged()
     } catch (error) {
       setErrors(serverFieldErrors(error, { full_name: 'fullName', email: 'email' }))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -179,7 +182,7 @@ function ManageUser({ user, isSelf, onClose, onChanged }: {
         <Button variant="ghost" size="sm" onClick={onClose}>{t('users.close')}</Button>
       </div>
 
-      <form noValidate onSubmit={onSave} className="grid gap-4 sm:grid-cols-2">
+      <form ref={formRef} noValidate onSubmit={onSave} className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><FormAlert message={alert} /></div>
         <TextField label={t('users.fullName')} maxLength={120} required value={form.fullName}
           onChange={(event) => setForm({ ...form, fullName: event.target.value })} error={errors.fullName} />
@@ -224,6 +227,7 @@ type CreateField = 'fullName' | 'email'
 /** A platform admin creates a consumer or another platform admin. Like a staff account or a reset, the
  *  temporary password is shown once and must be replaced at the first sign-in (there is no email delivery). */
 function CreateUser({ onCreated }: { onCreated: () => Promise<void> }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const empty = { fullName: '', email: '', role: 'consumer' as PlatformRole }
   const [open, setOpen] = useState(false)
@@ -249,6 +253,7 @@ function CreateUser({ onCreated }: { onCreated: () => Promise<void> }) {
     if (nameError) clientErrors.fullName = nameError
     if (emailError) clientErrors.email = emailError
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
 
     setBusy(true)
@@ -261,6 +266,7 @@ function CreateUser({ onCreated }: { onCreated: () => Promise<void> }) {
       await onCreated()
     } catch (error) {
       setErrors(serverFieldErrors(error, { full_name: 'fullName', email: 'email' }))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -285,7 +291,7 @@ function CreateUser({ onCreated }: { onCreated: () => Promise<void> }) {
             <Button type="submit" form="create-user-form" loading={busy}>{t('users.create')}</Button>
           </>
         }>
-        <form id="create-user-form" noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        <form ref={formRef} id="create-user-form" noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
           <p className="text-sm text-ink-600">{t('users.createBody')}</p>
           <FormAlert message={alert} />
           <TextField label={t('users.fullName')} maxLength={120} required autoComplete="off" value={form.fullName}

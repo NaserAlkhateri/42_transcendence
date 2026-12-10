@@ -5,7 +5,7 @@ import { useAuth, type User } from '../../auth/auth-context'
 import { LegalNotice } from '../../components/LegalNotice'
 import { DocumentPicker, DocumentProgress } from '../../components/LicenceDocuments'
 import { OrganizationFields } from '../../components/OrganizationFields'
-import { Alert, Button, Card, FormAlert } from '../../components/ui'
+import { Alert, Button, Card, FormAlert, useFocusFirstInvalid } from '../../components/ui'
 import { errorMessage, http, serverFieldErrors } from '../../lib/api'
 import { uploadDocuments, validateDocuments } from '../../lib/licenceDocuments'
 import {
@@ -22,6 +22,7 @@ import { useT } from '../../i18n/context'
 
 /** /organizations/register: a workshop or dealership applies to join. It stays pending until reviewed. */
 export function RegisterOrganizationPage() {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   useDocumentTitle(t('org.registerTitle'))
   const { user, setUser } = useAuth()
@@ -49,6 +50,7 @@ export function RegisterOrganizationPage() {
     setAlert(undefined)
     const clientErrors = validateOrganization(form)
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
 
     setBusy(true)
@@ -70,6 +72,7 @@ export function RegisterOrganizationPage() {
       navigate(`/organizations/${organization.id}`, { replace: true, state: { documentUploadIssue } })
     } catch (error) {
       setErrors(serverFieldErrors(error, ORGANIZATION_SERVER_FIELDS))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -86,7 +89,7 @@ export function RegisterOrganizationPage() {
         </p>
       </div>
       <Card>
-        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
           <FormAlert message={alert} />
           <OrganizationFields form={form} errors={errors} onChange={setForm} />
           <DocumentPicker files={files} onChange={setFiles} disabled={busy} />

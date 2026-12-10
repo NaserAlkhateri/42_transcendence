@@ -14,12 +14,27 @@ The public `/design-system` route is a lazy-loaded, interactive component showca
 | Warning | Attention, session notices | warning-700 `#b54708` |
 | Danger | Errors and destructive actions | danger-700 `#b42318` |
 | Info | Informational notices | info-700 `#175cd3` |
+| Sand | Warm UAE-facing surfaces (home page) | sand-100 `#f6eedc`, text sand-800 `#5c4212` |
 
 Each semantic family includes pale background and border shades. Never convey state through color alone: include a text label and/or icon.
 
+**Full colour scales** (tokens in `index.css`; `design-tokens.test.ts` checks the contrast rules below):
+
+| Family | Shades |
+| --- | --- |
+| Brand | 50 `#effaf6` · 100 `#d7f2e8` · 200 `#b0e4d2` · 300 `#7dcfb5` · 400 `#47b393` · 500 `#23967a` · 600 `#157962` · 700 `#126150` · 800 `#124d41` · 900 `#103f36` |
+| Ink | 50 `#f7f8fa` · 100 `#eef0f3` · 200 `#dde1e7` · 300 `#c2c8d1` · 400 `#7b8494` · 500 `#626c7c` · 600 `#4d5665` · 700 `#3a424f` · 800 `#262c36` · 900 `#161a21` |
+| Sand | 50 `#fbf7ee` · 100 `#f6eedc` · 200 `#ecdcb9` · 300 `#d9bf8a` · 700 `#7a5817` · 800 `#5c4212` |
+| Success | 50 `#ecfdf3` · 200 `#a9efc5` · 700 `#067647` |
+| Warning | 50 `#fffaeb` · 200 `#fedf89` · 700 `#b54708` |
+| Danger | 50 `#fef3f2` · 200 `#fecdca` · 600 `#d92d20` · 700 `#b42318` |
+| Info | 50 `#eff8ff` · 200 `#b2ddff` · 700 `#175cd3` |
+
+Contrast rules (HA-08): text uses ink-500 or darker on white, ink-50, ink-100 and sand-100 (at least 4.5:1). Control borders and meaningful icons use ink-400 or darker (at least 3:1). ink-200/300 and sand-300 are only for decorative lines. The sand scale is a warm surface for UAE-facing sections such as the home page; on it, write in ink, brand or sand-700/800.
+
 Typography uses offline system stacks: Segoe UI/system sans for content (with Arabic fallbacks), system monospace for identifiers. Base headings: h1 28/36px, h2 20/28px, h3 17/24px; body 16px, helpers 14px. Write `<h1>Users</h1>`, not `<h1 className="text-2xl font-semibold text-ink-900">` — the base layer already owns the size, weight and colour, and re-declaring them per page is how a documented scale quietly stops being the one that ships. Keep utilities for genuine exceptions only (the home hero is `text-3xl sm:text-4xl`). Controls have 8px corners; cards 12px. Keyboard focus uses a shared visible teal outline; reduced-motion preference suppresses animations.
 
-Icons are local, consistent 24px-grid SVG stroke paths with round caps and 2px stroke. `IconName` and `ICON_NAMES` expose the set. Icons are decorative by default; use `label` for standalone meaningful icons, and `IconButton` for icon-only controls.
+Icons are local, consistent 24px-grid SVG stroke paths with round caps and 2px stroke. `IconName` and `ICON_NAMES` expose the set. The 20 icons: `car`, `search`, `check`, `close`, `alert`, `info`, `user`, `users`, `shield`, `wrench`, `gauge`, `bell`, `eye`, `menu`, `chevronLeft`, `chevronRight`, `logout`, `plus`, `trash`, `document`. `chevronLeft`, `chevronRight` and `logout` mirror in Arabic. Icons are decorative by default; use `label` for standalone meaningful icons, and `IconButton` for icon-only controls.
 
 ## Reusable components
 

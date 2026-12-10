@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import { useAuth, type Membership } from '../../auth/auth-context'
 import { RecordFieldset } from '../../components/RecordFieldset'
-import { Badge, Button, Card, EmptyState, FormAlert, Select, Table, TextField } from '../../components/ui'
+import { Badge, Button, Card, EmptyState, FormAlert, Select, Table, TextField, useFocusFirstInvalid } from '../../components/ui'
 import { errorMessage, http } from '../../lib/api'
 import {
   recordFieldErrors,
@@ -148,6 +148,7 @@ function Corrections({ organizations }: { organizations: Membership[] }) {
 function CorrectionForm({ organizationId, original, onCancel, onSaved }: {
   organizationId: string; original: OrgRecord; onCancel: () => void; onSaved: (correction: OrgRecord) => void
 }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const [reason, setReason] = useState('')
   const [fields, setFields] = useState(() => recordToFields(original))
@@ -161,6 +162,7 @@ function CorrectionForm({ organizationId, original, onCancel, onSaved }: {
     setAlert(undefined)
     const clientErrors = { ...validateRecordFields(fields, today), ...(reason ? {} : { reason: t('correct.chooseReason') }) }
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length > 0) return
 
     const body: CorrectionSubmission = { correction_reason: reason as CorrectionReason, ...recordFieldsBody(fields) }
@@ -170,6 +172,7 @@ function CorrectionForm({ organizationId, original, onCancel, onSaved }: {
     } catch (failure) {
       const fieldErrors = recordFieldErrors(failure)
       setErrors(fieldErrors)
+      focusInvalid()
       if (Object.keys(fieldErrors).length === 0) setAlert(errorMessage(failure))
     } finally {
       setBusy(false)
@@ -181,7 +184,7 @@ function CorrectionForm({ organizationId, original, onCancel, onSaved }: {
       <p className="mb-4 text-sm text-ink-600">
         {t('correct.startsWith', { km: ltr(formatOdometer(original.odometer_km)) })}
       </p>
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <FormAlert message={alert} />
         <Select label={t('correct.whatFix')} required placeholder={t('correct.choose')} value={reason} error={errors.reason}
           options={(Object.keys(CORRECTION_REASON_LABELS) as CorrectionReason[]).map((value) => ({ value, label: CORRECTION_REASON_LABELS[value] }))}

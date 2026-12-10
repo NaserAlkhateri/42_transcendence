@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
 import { useAuth, type MemberRole, type User } from '../auth/auth-context'
-import { Alert, Badge, Button, Card, FormAlert, Modal, Select, Table, TextField } from './ui'
+import { Alert, Badge, Button, Card, FormAlert, Modal, Select, Table, TextField, useFocusFirstInvalid } from './ui'
 import { errorMessage, http, serverFieldErrors } from '../lib/api'
 import type { OrganizationMember } from '../lib/organizations'
 import { MEMBER_ROLES, ROLE_LABELS } from '../lib/roles'
@@ -123,6 +123,7 @@ export function MembersPanel({ organizationId, onChanged }: { organizationId: st
 type AddField = 'email'
 
 function AddExistingMember({ base, onAdded }: { base: string; onAdded: () => Promise<boolean> }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<MemberRole>('entity_staff')
@@ -135,6 +136,7 @@ function AddExistingMember({ base, onAdded }: { base: string; onAdded: () => Pro
     setAlert(undefined)
     const problem = validateEmail(email)
     setErrors(problem ? { email: problem } : {})
+    focusInvalid()
     if (problem) return
     setBusy(true)
     try {
@@ -143,6 +145,7 @@ function AddExistingMember({ base, onAdded }: { base: string; onAdded: () => Pro
       await onAdded()
     } catch (error) {
       setErrors(serverFieldErrors(error, { email: 'email' as const }))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -150,7 +153,7 @@ function AddExistingMember({ base, onAdded }: { base: string; onAdded: () => Pro
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3" aria-labelledby="add-member-heading">
+    <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-3" aria-labelledby="add-member-heading">
       <h3 id="add-member-heading">{t('members.addHeading')}</h3>
       <FormAlert message={alert} />
       <TextField label={t('members.theirEmail')} type="email" dir="ltr" autoComplete="off" maxLength={320} required
@@ -169,6 +172,7 @@ interface Created {
 }
 
 function CreateStaffAccount({ base, onCreated }: { base: string; onCreated: () => Promise<boolean> }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const [form, setForm] = useState({ fullName: '', email: '', role: 'entity_staff' as MemberRole })
   const [errors, setErrors] = useState<FieldErrors<StaffField>>({})
@@ -186,6 +190,7 @@ function CreateStaffAccount({ base, onCreated }: { base: string; onCreated: () =
     if (nameError) clientErrors.fullName = nameError
     if (emailError) clientErrors.email = emailError
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
     setBusy(true)
     try {
@@ -197,6 +202,7 @@ function CreateStaffAccount({ base, onCreated }: { base: string; onCreated: () =
       await onCreated()
     } catch (error) {
       setErrors(serverFieldErrors(error, { email: 'email', full_name: 'fullName' }))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -204,7 +210,7 @@ function CreateStaffAccount({ base, onCreated }: { base: string; onCreated: () =
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3" aria-labelledby="create-staff-heading">
+    <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-3" aria-labelledby="create-staff-heading">
       <h3 id="create-staff-heading">{t('members.createHeading')}</h3>
       <FormAlert message={alert} />
       {created ? (

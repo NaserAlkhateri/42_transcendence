@@ -64,8 +64,8 @@ export { expect }
 export async function mainNav(page: Page) {
   const nav = page.getByRole('navigation', { name: 'Main' })
   const width = page.viewportSize()?.width ?? 1280
-  if (width < 640) {
-    // Below Tailwind's sm breakpoint the links sit behind the menu button, which appears once the session is known.
+  if (width < 768) {
+    // Below Tailwind's md breakpoint the links sit behind the menu button, which appears once the session is known.
     const menu = nav.getByRole('button', { name: 'Open menu' })
     await menu.click()
   }

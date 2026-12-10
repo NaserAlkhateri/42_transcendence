@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { LegalNotice } from '../components/LegalNotice'
 import { useAuth } from '../auth/auth-context'
-import { FormAlert, TextField, Button } from '../components/ui'
+import { FormAlert, TextField, Button, useFocusFirstInvalid } from '../components/ui'
 import { errorMessage, serverFieldErrors } from '../lib/api'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, validateSignup, type FieldErrors } from '../lib/validation'
@@ -12,6 +12,7 @@ import { useT } from '../i18n/context'
 type Field = 'email' | 'password' | 'fullName'
 
 export function SignupPage() {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   useDocumentTitle(t('auth.signupDocTitle'))
   const { signup } = useAuth()
@@ -26,6 +27,7 @@ export function SignupPage() {
     setAlert(undefined)
     const clientErrors = validateSignup(form)
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
 
     setBusy(true)
@@ -34,6 +36,7 @@ export function SignupPage() {
       navigate('/profile')
     } catch (error) {
       setErrors(serverFieldErrors(error, { email: 'email', password: 'password', full_name: 'fullName' }))
+      focusInvalid()
       setAlert(errorMessage(error))
     } finally {
       setBusy(false)
@@ -46,7 +49,7 @@ export function SignupPage() {
   return (
     <section className="mx-auto w-full max-w-md">
       <h1 className="mb-6">{t('auth.signupTitle')}</h1>
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormAlert message={alert} />
         <TextField label={t('auth.fullName')} autoComplete="name" maxLength={120} required
           value={form.fullName} onChange={update('fullName')} error={errors.fullName} />

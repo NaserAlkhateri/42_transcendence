@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, api, apiResponse, http, serverFieldErrors, setUnauthorizedHandler } from './api'
+import { ApiError, api, apiResponse, errorMessage, http, serverFieldErrors, setUnauthorizedHandler } from './api'
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -29,6 +29,42 @@ describe('api client', () => {
     expect(url).toBe('/api/v1/me')
     expect(init?.credentials).toBe('same-origin')
     expect((init?.headers as Record<string, string>)['X-CSRF-Token']).toBeUndefined()
+  })
+
+  it('retries once with a new CSRF token when the API answers csrf_failed', async () => {
+    const csrfFailed = { error: { code: 'csrf_failed', message: 'Missing or invalid CSRF token.' } }
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, { csrf_token: 'old' }))
+      .mockResolvedValueOnce(jsonResponse(403, csrfFailed))
+      .mockResolvedValueOnce(jsonResponse(200, { csrf_token: 'new' }))
+      .mockResolvedValueOnce(jsonResponse(201, { id: 7 }))
+    await expect(http.post('/watchlist', { vin: 'JTMHX01J5M4012345' })).resolves.toEqual({ id: 7 })
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/v1/auth/csrf')
+    expect((fetchMock.mock.calls[1][1]?.headers as Record<string, string>)['X-CSRF-Token']).toBe('old')
+    expect((fetchMock.mock.calls[3][1]?.headers as Record<string, string>)['X-CSRF-Token']).toBe('new')
+  })
+
+  it('gives up after one retry and explains what to do', async () => {
+    const csrfFailed = { error: { code: 'csrf_failed', message: 'Missing or invalid CSRF token.' } }
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, { csrf_token: 'a' }))
+      .mockResolvedValueOnce(jsonResponse(403, csrfFailed))
+      .mockResolvedValueOnce(jsonResponse(200, { csrf_token: 'b' }))
+      .mockResolvedValueOnce(jsonResponse(403, csrfFailed))
+    const error = await http.delete('/watchlist/1').catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).code).toBe('csrf_failed')
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(errorMessage(error)).toBe('The secure session expired. Reload the page and try again.')
+  })
+
+  it('does not retry other 403 answers', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, { csrf_token: 'a' }))
+      .mockResolvedValueOnce(jsonResponse(403, { error: { code: 'forbidden', message: 'No.' } }))
+    await expect(http.post('/admin/users', {})).rejects.toMatchObject({ code: 'forbidden' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('fetches a CSRF token before a state-changing call and sends it as a header', async () => {

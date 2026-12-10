@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth, type User } from '../auth/auth-context'
-import { FormAlert, TextField, Button } from '../components/ui'
+import { FormAlert, TextField, Button, useFocusFirstInvalid } from '../components/ui'
 import { api, errorMessage, serverFieldErrors } from '../lib/api'
 import { STATUS_LABELS } from '../lib/organizations'
 import { ROLE_LABELS } from '../lib/roles'
@@ -62,6 +62,7 @@ export function ProfilePage({ user }: { user: User }) {
 }
 
 function NameForm({ user }: { user: User }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const { setUser } = useAuth()
   const t = useT()
   const [fullName, setFullName] = useState(user.full_name)
@@ -74,6 +75,7 @@ function NameForm({ user }: { user: User }) {
     setStatus(undefined)
     const clientError = validateFullName(fullName)
     setError(clientError)
+    focusInvalid()
     if (clientError) return
 
     setBusy(true)
@@ -82,13 +84,14 @@ function NameForm({ user }: { user: User }) {
       setStatus(t('profile.nameSaved'))
     } catch (failure) {
       setError(serverFieldErrors(failure, { full_name: 'fullName' }).fullName ?? errorMessage(failure))
+      focusInvalid()
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
       <h2>{t('profile.details')}</h2>
       <TextField label={t('profile.fullName')} autoComplete="name" maxLength={120} required
         value={fullName} onChange={(event) => setFullName(event.target.value)} error={error} />
@@ -101,6 +104,7 @@ function NameForm({ user }: { user: User }) {
 type PasswordField = 'current' | 'next' | 'confirm'
 
 function PasswordForm() {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const { setUser } = useAuth()
   const t = useT()
   const [form, setForm] = useState({ current: '', next: '', confirm: '' })
@@ -115,6 +119,7 @@ function PasswordForm() {
     setStatus(undefined)
     const clientErrors = validatePasswordChange(form)
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length) return
 
     setBusy(true)
@@ -128,6 +133,7 @@ function PasswordForm() {
       setUser(await api<User>('/me'))
     } catch (failure) {
       setErrors(serverFieldErrors(failure, { current_password: 'current', new_password: 'next' }))
+      focusInvalid()
       setAlert(errorMessage(failure))
     } finally {
       setBusy(false)
@@ -138,7 +144,7 @@ function PasswordForm() {
     setForm((current) => ({ ...current, [field]: event.target.value }))
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
       <h2>{t('profile.changePassword')}</h2>
       <FormAlert message={alert} />
       <TextField label={t('profile.current')} type="password" autoComplete="current-password" required

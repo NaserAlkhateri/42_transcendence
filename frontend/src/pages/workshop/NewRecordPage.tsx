@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { useAuth, type Membership } from '../../auth/auth-context'
 import { RecordFieldset } from '../../components/RecordFieldset'
-import { Alert, Button, Card, FormAlert, Select, TextField } from '../../components/ui'
+import { Alert, Button, Card, FormAlert, Select, TextField, useFocusFirstInvalid } from '../../components/ui'
 import { errorMessage, http } from '../../lib/api'
 import {
   blankRecordFields,
@@ -87,6 +87,7 @@ export function SavedNotice({ record, message, onDismiss }: { record: OrgRecord;
 }
 
 function RecordFormCard({ organizations }: { organizations: Membership[] }) {
+  const { ref: formRef, focusInvalid } = useFocusFirstInvalid()
   const t = useT()
   const [organizationId, setOrganizationId] = useState(organizations.length === 1 ? organizations[0].organization_id : '')
   const [vin, setVin] = useState('')
@@ -103,6 +104,7 @@ function RecordFormCard({ organizations }: { organizations: Membership[] }) {
     const checked = validateRecordForm({ ...fields, vin }, today)
     const clientErrors = { ...checked.errors, ...(organizationId ? {} : { organization: t('record.chooseOrg') }) }
     setErrors(clientErrors)
+    focusInvalid()
     if (Object.keys(clientErrors).length > 0 || !checked.vin) return
 
     const body: RecordSubmission = { vin: checked.vin, ...recordFieldsBody(fields) }
@@ -114,6 +116,7 @@ function RecordFormCard({ organizations }: { organizations: Membership[] }) {
     } catch (failure) {
       const fieldErrors = recordFieldErrors(failure)
       setErrors(fieldErrors)
+      focusInvalid()
       if (Object.keys(fieldErrors).length === 0) setAlert(errorMessage(failure))
     } finally {
       setBusy(false)
@@ -125,7 +128,7 @@ function RecordFormCard({ organizations }: { organizations: Membership[] }) {
       {saved ? (
         <div className="mb-5"><SavedNotice record={saved} message={t('record.savedFor')} onDismiss={() => setSaved(undefined)} /></div>
       ) : null}
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <FormAlert message={alert} />
         <OrganizationPicker organizations={organizations} value={organizationId} onChange={setOrganizationId} error={errors.organization} />
         <TextField label={t('vin.label')} required hint={t('record.vinHint')} dir="ltr"
