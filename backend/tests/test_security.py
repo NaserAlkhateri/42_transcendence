@@ -18,7 +18,7 @@ from app.core.config import get_settings
 from app.db.session import get_db
 from app.main import create_app
 from app.models import AuditEvent, MemberRole, User, UserRole, UserStatus
-from tests.auth_helpers import PASSWORD, add_member, add_user, csrf, login
+from tests.auth_helpers import PASSWORD, add_member, add_user, csrf, login, new_password
 from tests.factories import make_org
 
 
@@ -32,7 +32,7 @@ def other_client(app: FastAPI) -> TestClient:
 def test_login_attempts_are_limited_per_ip(client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "login_attempts_per_ip", 3)
     add_user(db, "omar@example.ae")
-    codes = [login(client, "omar@example.ae", "wrong-password-1").status_code for _ in range(3)]
+    codes = [login(client, "omar@example.ae", new_password()).status_code for _ in range(3)]
     blocked = login(client, "omar@example.ae")  # even the right password waits for the window
     assert codes == [401, 401, 401]
     assert blocked.status_code == 429
@@ -65,11 +65,11 @@ def test_unknown_emails_lock_the_same_way(client: TestClient, monkeypatch: pytes
 def test_a_successful_login_clears_earlier_failures(client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "login_failures_per_email", 3)
     add_user(db, "typo@example.ae")
-    login(client, "typo@example.ae", "wrong-password-1")
-    login(client, "typo@example.ae", "wrong-password-2")
+    login(client, "typo@example.ae", new_password())
+    login(client, "typo@example.ae", new_password())
     assert login(client, "typo@example.ae").status_code == 200
     for _ in range(2):
-        assert login(client, "typo@example.ae", "wrong-password-3").status_code == 401  # counter started again
+        assert login(client, "typo@example.ae", new_password()).status_code == 401  # counter started again
 
 
 def test_signups_are_limited_per_ip(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -102,9 +102,10 @@ def test_password_change_issues_a_new_session(client: TestClient, db: Session) -
     user = add_user(db, "rotate@example.ae")
     login(client, user.email)
     old_token = client.cookies["sijil_session"]
+    rotated = new_password()
 
     response = client.post("/api/v1/me/password", headers=csrf(client),
-                           json={"current_password": PASSWORD, "new_password": "rotated-passphrase"})
+                           json={"current_password": PASSWORD, "new_password": rotated})
 
     assert response.status_code == 204
     assert client.cookies["sijil_session"] != old_token
@@ -112,7 +113,7 @@ def test_password_change_issues_a_new_session(client: TestClient, db: Session) -
     replay = client.get("/api/v1/me", headers={"Cookie": f"sijil_session={old_token}"})
     assert replay.status_code == 401
     event = db.scalar(select(AuditEvent).where(AuditEvent.action == "user.password_changed"))
-    assert event.actor_id == user.id and "rotated-passphrase" not in str(event.details)
+    assert event.actor_id == user.id and rotated not in str(event.details)
 
 
 def test_signing_in_again_ends_the_previous_session(client: TestClient, db: Session) -> None:

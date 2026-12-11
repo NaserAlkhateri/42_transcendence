@@ -70,7 +70,7 @@ def signup(body: SignupRequest, request: Request, response: Response, db: DbSess
 
     A taken email answers 409, which tells the caller the address is registered. Without email verification
     there is no way to hide that and still tell a real user why signup failed, so signups are rate-limited
-    per IP instead (doc/SECURITY.md)."""
+    per IP instead (README.md, Security)."""
     check_signup_allowed(request)
     user = User(
         email=body.email,

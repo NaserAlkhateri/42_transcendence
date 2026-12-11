@@ -1,9 +1,9 @@
 """Consumer-safe vehicle report as a bilingual (English / Arabic) PDF.
 
 Only vehicle facts, organization names, dates, readings, work done, flags and corrections appear: never staff
-names, private notes or attachments (ARCHITECTURE.md). Arabic is shaped with HarfBuzz and set in the bundled
-Noto Sans Arabic font, so the report renders the same offline. Wording follows doc/UAE_MARKET.md; the Arabic
-text is a suggestion until a native speaker reviews it in HA-03.
+names, private notes or attachments. Arabic is shaped with HarfBuzz and set in the bundled
+Noto Sans Arabic font, so the report renders the same offline. Wording matches the UI's English and Arabic
+terms, which the team reviewed (NA-09, HA-09).
 """
 
 from collections.abc import Sequence
@@ -44,7 +44,7 @@ def en_date(day: date) -> str:
 
 
 def ar_date(day: date) -> str:
-    return day.strftime("%d/%m/%Y")  # Western digits in both languages (doc/UAE_MARKET.md)
+    return day.strftime("%d/%m/%Y")  # Western digits in both languages (UAE convention)
 
 
 def km(value: int, unit: str = "km") -> str:

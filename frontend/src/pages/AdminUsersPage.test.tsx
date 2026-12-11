@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import type { User } from '../auth/auth-context'
 
+// Made at run time, so no password-like value is written into the repository.
+const TEMP_PASSWORD = `Tmp-${crypto.randomUUID()}`
+
 const ADMIN: User = {
   id: 'admin', email: 'admin@sijil.demo', full_name: 'Platform Admin', role: 'platform_admin',
   effective_role: 'platform_admin', must_change_password: false, created_at: '2026-04-01T08:00:00Z', memberships: [],
@@ -56,7 +59,7 @@ describe('admin: users', () => {
       must_change_password: true, created_at: '2026-04-02T08:00:00Z', memberships: [],
     }
     const calls = stubApi({
-      'POST /api/v1/admin/users': () => json({ user: adminRow(created), temporary_password: 'Temp-Once-123' }, 201),
+      'POST /api/v1/admin/users': () => json({ user: adminRow(created), temporary_password: TEMP_PASSWORD }, 201),
     })
     open()
 
@@ -66,7 +69,7 @@ describe('admin: users', () => {
     fireEvent.change(within(dialog).getByLabelText(/Email/), { target: { value: 'mariam@example.ae' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create user' }))
 
-    expect(await screen.findByTestId('created-temporary-password')).toHaveTextContent('Temp-Once-123')
+    expect(await screen.findByTestId('created-temporary-password')).toHaveTextContent(TEMP_PASSWORD)
     expect(screen.getByText('Account created for mariam@example.ae')).toBeInTheDocument()
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       full_name: 'Mariam Al Nuaimi', email: 'mariam@example.ae', role: 'consumer',

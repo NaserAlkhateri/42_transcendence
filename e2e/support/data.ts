@@ -1,5 +1,14 @@
-/** Seeded demo data (backend/app/seed.py, backend/README.md). */
-export const PASSWORD = process.env.E2E_DEMO_PASSWORD ?? 'DemoPass123!'
+import { randomBytes } from 'node:crypto'
+
+/** Seeded demo data (backend/app/seed.py). The demo password is never stored here: pass the SEED_DEMO_PASSWORD from .env. */
+const demoPassword = process.env.E2E_DEMO_PASSWORD
+if (!demoPassword) throw new Error('Set E2E_DEMO_PASSWORD to the SEED_DEMO_PASSWORD value in the root .env file.')
+export const PASSWORD: string = demoPassword
+
+/** A fresh random password for accounts a test creates. */
+export function randomPassword(): string {
+  return randomBytes(18).toString('base64url')
+}
 
 export const ACCOUNTS = {
   admin: 'admin@sijil.demo',

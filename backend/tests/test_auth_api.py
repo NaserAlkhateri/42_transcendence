@@ -6,7 +6,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models import MemberRole, User, UserRole, UserSession, UserStatus
-from tests.auth_helpers import PASSWORD, add_member, add_user, csrf, login
+from tests.auth_helpers import PASSWORD, add_member, add_user, csrf, login, new_password
 from tests.factories import make_org
 
 
@@ -107,7 +107,7 @@ def test_login_failures_share_one_generic_answer(client: TestClient, db: Session
     add_user(db, "known@example.ae")
     add_user(db, "disabled@example.ae", status=UserStatus.DISABLED)
 
-    wrong_password = login(client, "known@example.ae", "wrong-password-1")
+    wrong_password = login(client, "known@example.ae", new_password())
     unknown_email = login(client, "nobody@example.ae")
     disabled = login(client, "disabled@example.ae")
 
@@ -202,10 +202,10 @@ def test_change_password_signs_out_other_devices(app: FastAPI, client: TestClien
     with TestClient(app, base_url="https://testserver") as other_device:
         login(other_device, "pw@example.ae")
 
-        new_password = "a-brand-new-passphrase"
+        fresh = new_password()
         response = client.post(
             "/api/v1/me/password",
-            json={"current_password": PASSWORD, "new_password": new_password},
+            json={"current_password": PASSWORD, "new_password": fresh},
             headers=csrf(client),
         )
 
@@ -213,14 +213,14 @@ def test_change_password_signs_out_other_devices(app: FastAPI, client: TestClien
         assert client.get("/api/v1/me").status_code == 200
         assert other_device.get("/api/v1/me").status_code == 401
     assert login(client, "pw@example.ae").status_code == 401
-    assert login(client, "pw@example.ae", new_password).status_code == 200
+    assert login(client, "pw@example.ae", fresh).status_code == 200
 
 
 def test_change_password_checks_current_password(client: TestClient) -> None:
     signup(client)
     wrong = client.post(
         "/api/v1/me/password",
-        json={"current_password": "not-my-password", "new_password": "another-long-one"},
+        json={"current_password": new_password(), "new_password": new_password()},
         headers=csrf(client),
     )
     same = client.post(
@@ -241,7 +241,7 @@ def test_temporary_password_must_be_changed_before_other_actions(client: TestCli
 
     client.post(
         "/api/v1/me/password",
-        json={"current_password": PASSWORD, "new_password": "my-own-password-now"},
+        json={"current_password": PASSWORD, "new_password": new_password()},
         headers=csrf(client),
     )
     assert client.patch("/api/v1/me", json={"full_name": "New"}, headers=csrf(client)).status_code == 200

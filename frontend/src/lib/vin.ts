@@ -27,7 +27,7 @@ function toLatinDigit(digit: string): string {
   return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660)
 }
 
-/** Arabic-Indic digits mapped to 0-9: inputs accept both, the UI shows Western digits (doc/UAE_MARKET.md). */
+/** Arabic-Indic digits mapped to 0-9: inputs accept both, the UI shows Western digits. */
 export function westernDigits(text: string): string {
   return text.replace(ARABIC_DIGITS, toLatinDigit)
 }

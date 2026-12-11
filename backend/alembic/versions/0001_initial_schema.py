@@ -198,7 +198,7 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_partner_watchlists_vehicle_id'), 'partner_watchlists', ['vehicle_id'], unique=False)
 
-    # Service history is append-only (doc/ARCHITECTURE.md, critical domain logic 5).
+    # Service history is append-only (README.md, Database Schema: data rules).
     op.execute(
         """
         CREATE FUNCTION service_records_append_only() RETURNS trigger

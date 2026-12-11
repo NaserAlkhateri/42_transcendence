@@ -7,6 +7,9 @@ import { App } from '../App'
 import type { User } from '../auth/auth-context'
 import type { ApiKeyRow } from '../lib/apiKeys'
 
+// Made at run time, so no key-like value is written into the repository.
+const ISSUED_KEY = `sjl_9f8e7d6c_${crypto.randomUUID()}`
+
 const ADMIN: User = {
   id: 'admin', email: 'admin@sijil.demo', full_name: 'Platform Admin', role: 'platform_admin',
   effective_role: 'platform_admin', must_change_password: false, created_at: '2026-04-01T08:00:00Z', memberships: [],
@@ -60,7 +63,7 @@ describe('admin: partner API keys', () => {
       'POST /api/v1/admin/api-keys': (body) => {
         const issued = row({ id: 'k2', partner_name: (body as { partner_name: string }).partner_name, key_prefix: '9f8e7d6c', watch_count: 0 })
         keys.unshift(issued)
-        return json({ key: issued, api_key: 'sjl_9f8e7d6c_secret-shown-once' }, 201)
+        return json({ key: issued, api_key: ISSUED_KEY }, 201)
       },
     })
     open()
@@ -71,7 +74,7 @@ describe('admin: partner API keys', () => {
     fireEvent.change(within(dialog).getByLabelText(/^Partner name/), { target: { value: '  Desert Cars Marketplace ' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Issue key' }))
 
-    expect(await screen.findByTestId('issued-api-key')).toHaveTextContent('sjl_9f8e7d6c_secret-shown-once')
+    expect(await screen.findByTestId('issued-api-key')).toHaveTextContent(ISSUED_KEY)
     expect(await screen.findByText('sjl_9f8e7d6c_…')).toBeInTheDocument()  // the list shows the prefix only
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ partner_name: 'Desert Cars Marketplace' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

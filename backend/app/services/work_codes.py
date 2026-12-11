@@ -1,4 +1,4 @@
-"""The predefined work codes staff pick from. Labels are UK English plus Arabic (doc/UAE_MARKET.md);
+"""The predefined work codes staff pick from. Labels are UK English plus Arabic (UAE terms);
 the Arabic labels are suggestions until a native speaker reviews them in HA-03."""
 
 from typing import NamedTuple

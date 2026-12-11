@@ -66,7 +66,7 @@ it('keeps stock Tailwind palette colours out of every source file', () => {
 })
 
 /*
- * HA-08: text needs 4.5:1 and control borders 3:1 (doc/UAE_MARKET.md, read on phones in strong sunlight). The pairs
+ * HA-08: text needs 4.5:1 and control borders 3:1 (the UI is often read on phones in strong sunlight). The pairs
  * below are the ones the components and pages actually use; the colours are read from index.css, so retuning a token
  * that breaks a pair fails here.
  */

@@ -18,7 +18,7 @@ import { useDocumentTitle } from '../lib/useDocumentTitle'
 /*
  * The living style guide (/design-system, public, linked from the footer). Every value on it is read from the real
  * tokens and components: swatch hex codes and contrast ratios are measured from what the browser painted, so the page
- * cannot drift from index.css. All examples are UAE demo data (doc/UAE_MARKET.md).
+ * cannot drift from index.css. All examples are fictional UAE demo data.
  */
 
 // --- page sections and the in-page index ---------------------------------------------------------------------------

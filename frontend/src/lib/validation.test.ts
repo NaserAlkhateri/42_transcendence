@@ -4,7 +4,7 @@ import { validateLogin, validatePasswordChange, validateSignup } from './validat
 
 describe('validateSignup', () => {
   it('accepts a valid signup', () => {
-    expect(validateSignup({ email: 'layla@example.ae', password: 'long-enough-pw', fullName: 'Layla' })).toEqual({})
+    expect(validateSignup({ email: 'layla@example.ae', password: crypto.randomUUID(), fullName: 'Layla' })).toEqual({})
   })
 
   it('flags each invalid field', () => {

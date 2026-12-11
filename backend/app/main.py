@@ -28,7 +28,7 @@ unknown or revoked key answers `401`.
 
 **Errors** use one shape: `{"error": {"code": "...", "message": "..."}}`.
 
-Full guide with examples: `doc/PARTNER_API.md` in the repository."""
+Full guide with examples: the Partner API reference in the repository's README.md."""
 
 
 @asynccontextmanager

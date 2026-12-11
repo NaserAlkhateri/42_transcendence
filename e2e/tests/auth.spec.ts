@@ -1,11 +1,11 @@
 import { expect, mainNav, test } from '../support/fixtures'
-import { ACCOUNTS, PASSWORD, VINS } from '../support/data'
+import { ACCOUNTS, PASSWORD, VINS, randomPassword } from '../support/data'
 import { S } from '../support/strings'
 
 test.describe('authentication', () => {
   test('sign up, log out and log back in', async ({ page }, testInfo) => {
     const email = `e2e.${testInfo.project.name}.${Date.now()}@example.com`
-    const password = 'E2e-password-123'
+    const password = randomPassword()
     await page.goto('/')
     await (await mainNav(page)).getByRole('link', { name: S.nav.signUp }).click()
     await expect(page.getByRole('heading', { level: 1, name: S.auth.signupHeading })).toBeVisible()

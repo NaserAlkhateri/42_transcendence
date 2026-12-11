@@ -21,7 +21,7 @@ from app.models import (
     UserRole,
     Vehicle,
 )
-from tests.auth_helpers import add_member, add_user, csrf, login
+from tests.auth_helpers import add_member, add_user, csrf, login, new_password
 
 FLAGS = "/api/v1/admin/review/flagged-records"
 CORRECTIONS = "/api/v1/admin/review/corrections"
@@ -321,9 +321,9 @@ def test_audit_options_list_the_actions_and_target_types(client: TestClient, eve
 def test_audit_details_never_show_credentials(client: TestClient, db: Session, admin: User) -> None:
     add_event(db, admin, "user.updated", "user", admin.id, {
         "changes": {"password_hash": ["$argon2id$old", "$argon2id$new"], "email": ["a@sijil.demo", "b@sijil.demo"]},
-        "temporary_password": "shown-once",
+        "temporary_password": new_password(),
         "sessions": [{"token_hash": "abc", "id": 1}],
-        "api_key": "sjl_1a2b3c4d_secret",
+        "api_key": f"sjl_1a2b3c4d_{new_password()}",
         "Secret": "x",
         "key_prefix": "1a2b3c4d",
         "was_temporary": True,

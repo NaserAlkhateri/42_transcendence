@@ -58,7 +58,7 @@ export function AdminApiKeysPage() {
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader title={t('keys.title')}
         description={rich(t('keys.intro'), {
-          guide: <bdi dir="ltr" className="font-mono text-[0.9375em] text-ink-800">doc/PARTNER_API.md</bdi>,
+          guide: <bdi dir="ltr" className="font-mono text-[0.9375em] text-ink-800">README.md</bdi>,
           docs: <a dir="ltr" className="font-medium text-brand-800 underline underline-offset-2 hover:text-brand-900" href="/api/partner/v1/docs">/api/partner/v1/docs</a>,
         })}
         actions={<Button icon="key" onClick={() => { setIssued(undefined); setIssuing(true) }}>{t('keys.issue')}</Button>} />
