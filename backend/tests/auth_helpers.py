@@ -1,12 +1,19 @@
 """Shared helpers for tests that sign in through the real auth API."""
 
+import secrets
+
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.auth.passwords import hash_password
 from app.models import MemberRole, Organization, OrganizationMember, User, UserRole, UserStatus
 
-PASSWORD = "correct-horse-battery"
+def new_password() -> str:
+    """A random password made at run time, so no credential is written into the repository."""
+    return secrets.token_urlsafe(18)
+
+
+PASSWORD = new_password()
 _password_hash: str | None = None
 
 

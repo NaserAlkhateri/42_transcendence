@@ -16,7 +16,7 @@ from app.models import (
     UserRole,
 )
 from app.services import events
-from tests.auth_helpers import add_member, add_user, csrf, login
+from tests.auth_helpers import add_member, add_user, csrf, login, new_password
 from tests.factories import make_org, make_record, make_vehicle
 
 RECORD = {"vin": "JTMHX01J5M4012345", "service_date": "2026-01-10", "category": "maintenance",
@@ -178,7 +178,7 @@ def test_staff_account_must_replace_its_temporary_password(
         assert blocked.json()["error"]["code"] == "password_change_required"
 
         changed = arjun.post("/api/v1/me/password", headers=csrf(arjun),
-                             json={"current_password": temporary, "new_password": "arjun-own-passphrase"})
+                             json={"current_password": temporary, "new_password": new_password()})
         assert changed.status_code == 204
         assert arjun.post(f"/api/v1/organizations/{org.id}/records", json=RECORD, headers=csrf(arjun)).status_code == 201
 

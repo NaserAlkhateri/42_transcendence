@@ -1,7 +1,21 @@
-# Environment and secrets
+# Environment and secrets: credentials live only in the local .env (see .env.example)
 .env
 .env.*
 !.env.example
+*.env
+!.env.example
+secrets/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+# `make ca` copies the local HTTPS root certificate here
+/sijil-local-ca.crt
+# Database and licence-file backups contain account data
 /backups/
 
 # Python
@@ -19,3 +33,11 @@ dist/
 /e2e/test-results/
 /e2e/blob-report/
 /e2e/.auth/
+
+# Editors and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log

@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test'
 
-import { ACCOUNTS, PASSWORD, type Account } from './data'
+import { ACCOUNTS, PASSWORD, randomPassword, type Account } from './data'
 
 type Fixtures = {
   /** Console messages matching these patterns do not fail the test (for specs that provoke an error on purpose). */
@@ -46,7 +46,7 @@ export const test = base.extend<Fixtures>({
   freshConsumer: async ({ page }, use, testInfo) => {
     await use(async () => {
       const email = `e2e.${testInfo.project.name}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.com`
-      const password = 'E2e-password-123'
+      const password = randomPassword()
       const csrf = await page.request.get('/api/v1/auth/csrf')
       const { csrf_token } = (await csrf.json()) as { csrf_token: string }
       const response = await page.request.post('/api/v1/auth/signup', {

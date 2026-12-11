@@ -7,6 +7,9 @@ import { App } from '../App'
 import type { User } from '../auth/auth-context'
 import type { Organization, OrganizationMember } from '../lib/organizations'
 
+// Made at run time, so no password-like value is written into the repository.
+const TEMP_PASSWORD = `Tmp-${crypto.randomUUID()}`
+
 const ORG: Organization = {
   id: 'org-1', name: 'Falcon Bay Auto Care', kind: 'workshop', registration_number: 'DXB-1001', emirate: 'Dubai',
   status: 'approved', rejection_reason: null, approved_at: '2026-04-12T08:00:00Z', reviewed_at: '2026-04-12T08:00:00Z',
@@ -74,7 +77,7 @@ describe('members panel', () => {
         const created = { membership_id: 'm-new', user_id: 'u-new', full_name: 'Fatima Rahman', email: 'fatima@example.ae', role: 'entity_staff', status: 'active' }
         members.push(created as OrganizationMember)
         expect(body).toEqual({ full_name: 'Fatima Rahman', email: 'fatima@example.ae', role: 'entity_staff' })
-        return json({ member: created, temporary_password: 'Tmp-9f2kQ81xZp0w' }, 201)
+        return json({ member: created, temporary_password: TEMP_PASSWORD }, 201)
       },
     }, members)
     open()
@@ -85,7 +88,7 @@ describe('members panel', () => {
     fireEvent.change(within(form).getByLabelText(/^Work email/), { target: { value: 'fatima@example.ae' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Create account' }))
 
-    expect(await screen.findByTestId('temporary-password')).toHaveTextContent('Tmp-9f2kQ81xZp0w')
+    expect(await screen.findByTestId('temporary-password')).toHaveTextContent(TEMP_PASSWORD)
     expect(await screen.findByText('Fatima Rahman', { selector: 'td' })).toBeInTheDocument()  // the list reloaded
     expect(within(form).getByLabelText(/^Full name/)).toHaveValue('')
     expect(calls.filter((c) => c.path === '/api/v1/organizations/org-1/members').length).toBeGreaterThan(1)

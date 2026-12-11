@@ -12,16 +12,9 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The tests start their own throwaway PostgreSQL 16 container (testcontainers), so no database
+    # password is written in this file. Redis needs no credentials.
     services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: sijil_test
-          POSTGRES_PASSWORD: ci-fixture-password
-        ports: [5432/tcp]
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d sijil_test"
-          --health-interval 3s --health-timeout 3s --health-retries 20
       redis:
         image: redis:8-alpine
         ports: [6379/tcp]
@@ -41,7 +34,6 @@ jobs:
       - run: uv sync --locked --python 3.12
       - run: uv run --no-sync pytest
         env:
-          TEST_DATABASE_URL: postgresql+psycopg://postgres:ci-fixture-password@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/sijil_test
           TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
 
   frontend:
@@ -80,16 +72,19 @@ jobs:
     timeout-minutes: 40
     env:
       E2E_BASE_URL: https://localhost
-      E2E_DEMO_PASSWORD: ci-e2e-demo-password
+      # The e2e override raises the per-IP sign-in limits, because every test signs in from this runner.
+      COMPOSE_FILE: compose.yaml:e2e/compose.e2e.yaml
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Start the stack
+      - name: Start the stack with make (fresh .env with random secrets)
         run: |
-          cp .env.example .env
-          sed -i -e 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-e2e-db-password/'                  -e 's/^MINIO_ROOT_PASSWORD=.*/MINIO_ROOT_PASSWORD=ci-e2e-minio-password/'                  -e "s/^SEED_DEMO_PASSWORD=.*/SEED_DEMO_PASSWORD=$E2E_DEMO_PASSWORD/" .env
-          docker compose -f compose.yaml -f e2e/compose.e2e.yaml up --build -d
+          make env
+          demo_password=$(sed -n 's/^SEED_DEMO_PASSWORD=//p' .env)
+          echo "::add-mask::$demo_password"
+          echo "E2E_DEMO_PASSWORD=$demo_password" >> "$GITHUB_ENV"
+          make up
           curl --insecure --fail --retry 30 --retry-delay 2 --retry-all-errors https://localhost/health
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -119,4 +114,4 @@ jobs:
         run: docker compose logs init api caddy
       - name: Stop the stack
         if: always()
-        run: docker compose -f compose.yaml -f e2e/compose.e2e.yaml down --volumes
+        run: make fclean

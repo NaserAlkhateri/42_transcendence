@@ -7,6 +7,9 @@ import { App } from '../App'
 import type { User } from '../auth/auth-context'
 import { ApiError, errorMessage } from '../lib/api'
 
+// Made at run time, so no password-like value is written into the repository.
+const TEMP_PASSWORD = `Tmp-${crypto.randomUUID()}`
+
 const ADMIN: User = {
   id: 'admin', email: 'admin@sijil.demo', full_name: 'Platform Admin', role: 'platform_admin',
   effective_role: 'platform_admin', must_change_password: false, created_at: '2026-04-01T08:00:00Z', memberships: [],
@@ -68,7 +71,7 @@ describe('readable validation errors', () => {
     })
     open('/login')
     fireEvent.change(await screen.findByLabelText(/^Email/), { target: { value: 'me@garage.local' } })
-    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'whatever-pass' } })
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: crypto.randomUUID() } })
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
     expect(await screen.findByText(/^Please check your details:/)).toBeInTheDocument()
@@ -82,7 +85,7 @@ describe('readable validation errors', () => {
     })
     open('/login')
     fireEvent.change(await screen.findByLabelText(/^Email/), { target: { value: 'me@example.ae' } })
-    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'whatever-pass' } })
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: crypto.randomUUID() } })
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
     expect(await screen.findByText('Too many attempts. Wait a few minutes and try again.')).toBeInTheDocument()
   })
@@ -108,7 +111,7 @@ describe('admin: users', () => {
   it('resets a forgotten password and shows it once', async () => {
     const calls = stubApi(() => ADMIN, {
       'GET /api/v1/admin/users': () => json({ items: [adminRow('u1', 'Arjun Nair')], total: 1, page: 1, page_size: 20 }),
-      'POST /api/v1/admin/users/u1/reset-password': () => json({ temporary_password: 'Tmp-q81xZp0w9f2k' }),
+      'POST /api/v1/admin/users/u1/reset-password': () => json({ temporary_password: TEMP_PASSWORD }),
     })
     open('/admin/users')
     fireEvent.click(await screen.findByRole('button', { name: 'Manage Arjun Nair' }))
@@ -116,7 +119,7 @@ describe('admin: users', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Reset the password of Arjun Nair?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset password' }))
 
-    expect(await screen.findByTestId('reset-temporary-password')).toHaveTextContent('Tmp-q81xZp0w9f2k')
+    expect(await screen.findByTestId('reset-temporary-password')).toHaveTextContent(TEMP_PASSWORD)
     expect(calls).toContain('POST /api/v1/admin/users/u1/reset-password')
   })
 

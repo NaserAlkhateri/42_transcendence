@@ -1,3 +1,4 @@
+import { randomPassword } from '../support/data'
 import { expect, test } from '../support/fixtures'
 import { S } from '../support/strings'
 
@@ -15,7 +16,7 @@ test.describe('profile', () => {
     await expect(page.getByLabel(new RegExp(`^${S.profile.fullName}`))).toHaveValue('Fatima Al Zaabi')
 
     // A mismatched confirmation is caught before the API, and focus moves to the field to fix.
-    const next = 'E2e-new-password-456'
+    const next = randomPassword()
     await page.getByLabel(new RegExp(`^${S.profile.current}`)).fill(password)
     await page.getByLabel(new RegExp(`^${S.profile.next}`)).fill(next)
     await page.getByLabel(new RegExp(`^${S.profile.confirm}`)).fill(`${next}x`)

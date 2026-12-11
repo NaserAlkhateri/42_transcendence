@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import ApiKey, AuditEvent, MemberRole, PartnerWatchlist, ServiceRecord, UserRole
 from app.services.rate_limit import RateLimiter, partner_limiter
-from tests.auth_helpers import add_member, add_user, csrf, login
+from tests.auth_helpers import add_member, add_user, csrf, login, new_password
 from tests.factories import make_org, make_record, make_vehicle
 
 P = "/api/partner/v1"
@@ -126,7 +126,7 @@ def test_list_shows_active_keys_first_with_usage(partner: TestClient, admin_clie
 @pytest.mark.parametrize("headers, code", [
     ({}, "missing_api_key"),
     ({"X-API-Key": "not-a-key"}, "invalid_api_key"),
-    ({"X-API-Key": "sjl_00000000_wrongsecret"}, "invalid_api_key"),
+    ({"X-API-Key": f"sjl_00000000_{new_password()}"}, "invalid_api_key"),
 ])
 def test_missing_or_unknown_keys_get_401(app: FastAPI, headers: dict, code: str) -> None:
     with TestClient(app, base_url="https://testserver") as anonymous:
@@ -139,7 +139,7 @@ def test_missing_or_unknown_keys_get_401(app: FastAPI, headers: dict, code: str)
 def test_right_prefix_wrong_secret_is_refused(app: FastAPI, partner: TestClient) -> None:
     prefix = partner.issued["key"]["key_prefix"]  # type: ignore[attr-defined]
     with TestClient(app, base_url="https://testserver") as forger:
-        response = forger.get(f"{P}/watches", headers={"X-API-Key": f"sjl_{prefix}_guessed-secret"})
+        response = forger.get(f"{P}/watches", headers={"X-API-Key": f"sjl_{prefix}_{new_password()}"})
     assert response.status_code == 401
 
 
