@@ -1,4 +1,4 @@
-// English catalog (UK spelling, doc/UAE_MARKET.md). The source of every key: ar.ts must match it exactly.
+// English catalog (UK spelling). The source of every key: ar.ts must match it exactly.
 import { commonEn } from './messages/common'
 import type { Message } from './types'
 import { apiErrorsEn } from './messages/apiErrors'

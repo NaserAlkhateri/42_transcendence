@@ -53,7 +53,7 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
-/** Icons that point along the reading direction: flipped in right-to-left pages (doc/I18N.md). A list's bullets
+/** Icons that point along the reading direction: flipped in right-to-left pages (README.md, Right-to-left). A list's bullets
  *  move to the right too. Clocks, arrows that point up/down and symmetric shapes never flip. */
 export const DIRECTIONAL_ICONS: ReadonlySet<IconName> = new Set<IconName>([
   'chevronLeft', 'chevronRight', 'logout', 'records', 'externalLink',

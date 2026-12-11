@@ -1,5 +1,5 @@
 // Sijil i18n core (HA-03): a small typed catalog lookup with interpolation and plurals, the current language,
-// and number/date formatters that always print Western digits (doc/UAE_MARKET.md). No dependency, works offline.
+// and number/date formatters that always print Western digits (UAE convention). No dependency, works offline.
 //
 // The current language lives here so plain modules (validation, labels, formatters) can translate too.
 // React components subscribe through useT()/useLanguage() (i18n/context.ts) so they re-render on a switch.

@@ -8,7 +8,7 @@ import type { Membership, User } from '../../auth/auth-context'
 import type { EntityDashboard, StaffActivity } from '../../lib/entityDashboard'
 import type { RecordSearchItem } from '../../lib/recordSearch'
 
-// Fixtures mirror the seed and doc/UAE_MARKET.md: Falcon Bay Auto Care in Dubai, Oasis Line Motors in Abu Dhabi.
+// Fixtures mirror the seed: Falcon Bay Auto Care in Dubai, Oasis Line Motors in Abu Dhabi.
 const ARJUN_ID = '0b6f8a52-3c1d-4e8f-9a7b-1c2d3e4f5a6b'
 const MARIAM_ID = '7d1e2f3a-4b5c-4d6e-8f9a-0b1c2d3e4f5a'
 const FALCON: Membership = {

@@ -110,7 +110,7 @@ export function formatServiceDate(isoDate: string): string {
   return formatDate(isoDate, 'day')
 }
 
-/** 11/04/2026, the table format in doc/UAE_MARKET.md. A calendar date (YYYY-MM-DD) is shown as is; a
+/** 11/04/2026, the day-first table format. A calendar date (YYYY-MM-DD) is shown as is; a
  *  timestamp is shown as its date in the UAE (UTC+4). */
 export function formatTableDate(value: string): string {
   return formatDate(value, 'table', 'Asia/Dubai')

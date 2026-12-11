@@ -1,5 +1,5 @@
 // Organisation types, labels and client-side checks. They mirror backend/app/schemas/organizations.py;
-// the backend stays authoritative. UI copy uses UK spelling (organisation, licence) per doc/UAE_MARKET.md.
+// the backend stays authoritative. UI copy uses UK spelling (organisation, licence), as used in the UAE.
 
 import type { BadgeVariant } from '../components/ui'
 import type { MemberRole } from '../auth/auth-context'

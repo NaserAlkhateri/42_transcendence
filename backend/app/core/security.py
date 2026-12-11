@@ -1,5 +1,5 @@
 """HTTP hardening applied to every API response (NA-06). Caddy (VE-02) terminates TLS and should send the same
-headers for the frontend's static files; see doc/SECURITY.md."""
+headers for the frontend's static files; see the Security section of README.md."""
 
 from collections.abc import Awaitable, Callable
 

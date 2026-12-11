@@ -200,7 +200,7 @@ export function validateReviewFilters(filters: Record<string, string>): ReviewFi
 
 // --- formats --------------------------------------------------------------------------------------------------------
 
-/** 11/04/2026, 13:05 in UAE time: the table date format of doc/UAE_MARKET.md plus a 24-hour time. */
+/** 11/04/2026, 13:05 in UAE time: the day-first table date format plus a 24-hour time. */
 export function formatDateTime(value: string): string {
   return formatDateTimeIn(value, 'Asia/Dubai')
 }

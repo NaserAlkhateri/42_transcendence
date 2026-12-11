@@ -12,7 +12,7 @@ const CONSUMER: User = {
   effective_role: 'consumer', must_change_password: false, created_at: '2026-04-01T08:00:00Z', memberships: [],
 }
 
-// The demo VIN with no history (doc/UAE_MARKET.md): a 2023 Nissan Sunny.
+// The demo VIN with no history: a 2023 Nissan Sunny.
 const SUNNY_VIN = 'MDHBN7AD0P0012345'
 const CRUISER_VIN = 'JTEBU29J100000001'
 
@@ -146,7 +146,7 @@ describe('watchlist page', () => {
     const rows = screen.getAllByRole('row')
     const cruiser = rows.find((row) => row.textContent?.includes(CRUISER_VIN))!
     expect(within(cruiser).getByRole('link', { name: '2021 Toyota Land Cruiser' })).toHaveAttribute('href', `/vehicles/${CRUISER_VIN}`)
-    expect(cruiser).toHaveTextContent('11 Apr 2026') // day before month, per doc/UAE_MARKET.md
+    expect(cruiser).toHaveTextContent('11 Apr 2026') // day before month (UAE convention)
 
     const sunny = rows.find((row) => row.textContent?.includes(SUNNY_VIN))!
     // No decoded facts yet, so the VIN itself is the link text, and there is no service date to show.

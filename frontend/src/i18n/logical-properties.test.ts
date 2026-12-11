@@ -1,6 +1,6 @@
 // Full RTL mirroring (HA-03) relies on logical layout utilities: ms-/me-, ps-/pe-, start-/end-, text-start/end,
 // rounded-s/e, border-s/e. A physical class (ml-4, left-0, text-right…) would stay put when the page turns
-// right to left, so this test walks every source file and fails on one. See doc/I18N.md.
+// right to left, so this test walks every source file and fails on one. See README.md, Right-to-left.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'

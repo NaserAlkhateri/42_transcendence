@@ -8,7 +8,7 @@ from app.models import MemberRole, MemberStatus, OrganizationKind, OrganizationS
 from app.schemas.auth import Email, FullName
 from app.schemas.documents import DocumentOut
 
-# Official English spellings (doc/UAE_MARKET.md). Addresses are emirate + area; there are no postcodes.
+# Official English spellings of the seven emirates. Addresses are emirate + area; there are no postcodes.
 Emirate = Literal["Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"]
 
 OrganizationName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
