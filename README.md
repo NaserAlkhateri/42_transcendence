@@ -129,6 +129,8 @@ export E2E_BASE_URL=https://localhost E2E_DEMO_PASSWORD="$(sed -n 's/^SEED_DEMO_
 (cd e2e && npm ci && npx playwright install chromium firefox && npx playwright test)
 ```
 
+The Edge tests drive an installed Microsoft Edge (`npx playwright install msedge` adds it on Linux). Without Edge, choose the other browsers: `npx playwright test --project=chromium --project=firefox --project=mobile-chromium`.
+
 Tests never contain fixed passwords: test accounts get random passwords at run time, and the e2e suite reads the demo password from your `.env`. GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all of this on every pull request. It also runs a clean-checkout deployment and a PostgreSQL/MinIO backup and restore drill ([`deploy/test_deployment.py`](deploy/test_deployment.py)).
 
 ### Troubleshooting
